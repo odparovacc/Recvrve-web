@@ -42,7 +42,11 @@ That publishes it at `https://recvrve-web.<your-subdomain>.workers.dev`. For you
 domain (its DNS on Cloudflare), uncomment `routes` in `wrangler.jsonc` and set the host,
 e.g. `{ "pattern": "recvrve.example.com", "custom_domain": true }`, then deploy again.
 
-**Automatic deploys:** `.github/workflows/deploy.yml` builds and deploys on every push to
+**Cloudflare's Git builds** (the repository connected under Workers & Pages): set the
+build command to `./cloudflare-build.sh` (it installs Rust and wasm-bindgen, then runs
+`build.sh`) and keep the deploy command `npx wrangler deploy`.
+
+**Automatic deploys from GitHub Actions** (instead): `.github/workflows/deploy.yml` builds and deploys on every push to
 `main` (and from the Actions tab). Add two repository secrets first:
 `CLOUDFLARE_API_TOKEN` (a token from the "Edit Cloudflare Workers" template) and
 `CLOUDFLARE_ACCOUNT_ID`.
