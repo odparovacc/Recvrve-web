@@ -1,0 +1,17 @@
+// The browser version of Recvrve as a Cloudflare Worker with static assets.
+// Build first (./build.sh), then `npx wrangler deploy` from this folder. See README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "recvrve-web",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // The API route runs the Worker; everything else is a file from ./dist.
+    "run_worker_first": ["/api/*"]
+  },
+  // To serve it on your own domain (whose DNS is on Cloudflare), uncomment and edit:
+  // "routes": [{ "pattern": "recvrve.example.com", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

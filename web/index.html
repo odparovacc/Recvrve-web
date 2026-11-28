@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recvrve</title>
+  <meta name="description" content="Recvrve: League of Legends draft preparation">
+  <link rel="icon" type="image/svg+xml" href="recvrve.svg">
+  <link rel="icon" type="image/png" href="recvrve-256.png">
+  <link rel="preload" href="champ/fonts/LexendDeca.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    html, body { margin: 0; height: 100%; background: #12141b; color: #c9cbd6; }
+    #main { height: 100%; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; font: 15px system-ui, sans-serif; }
+    #loading img { width: 72px; height: 72px; display: block; margin: 0 auto 14px; opacity: .9; }
+  </style>
+</head>
+<body>
+  <div id="loading"><div><img src="recvrve.svg" alt="">Loading Recvrve…</div></div>
+  <div id="main"></div>
+  <script type="module">
+    import init from "./pkg/draftree.js";
+    init({ module_or_path: "./pkg/draftree_bg.wasm" }).catch((e) => {
+      console.error(e);
+      document.getElementById("loading").textContent =
+        "Recvrve could not start in this browser: " + e;
+    });
+  </script>
+</body>
+</html>

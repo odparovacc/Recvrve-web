@@ -1,0 +1,46 @@
+// The Worker serving the browser version of Recvrve: the built app from ./dist (as static
+// assets) and one small API route, a pass-through to OP.GG's public statistics server for
+// the counter data update (browsers only let a page talk to servers that allow it).
+
+const OPGG = "https://mcp-api.op.gg/mcp";
+const MAX_BODY = 16 * 1024;
+
+async function opgg(request) {
+  if (request.method !== "POST") return new Response("POST only.", { status: 405 });
+  // Only the app's own pages.
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== new URL(request.url).origin) {
+    return new Response("Forbidden.", { status: 403 });
+  }
+  const body = await request.text();
+  if (body.length > MAX_BODY) return new Response("Too large.", { status: 413 });
+  const headers = {
+    "Content-Type": "application/json",
+    Accept: "application/json, text/event-stream",
+  };
+  const session = request.headers.get("Mcp-Session-Id");
+  if (session && session.length <= 200) headers["Mcp-Session-Id"] = session;
+  let upstream;
+  try {
+    upstream = await fetch(OPGG, { method: "POST", headers, body, redirect: "manual" });
+  } catch {
+    return new Response("OP.GG could not be reached.", { status: 502 });
+  }
+  const out = new Headers({
+    "Content-Type": upstream.headers.get("Content-Type") ?? "application/json",
+    "Cache-Control": "no-store",
+  });
+  const id = upstream.headers.get("Mcp-Session-Id");
+  if (id) out.set("Mcp-Session-Id", id);
+  return new Response(upstream.body, { status: upstream.status, headers: out });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/opgg-mcp" || url.pathname.endsWith("/api/opgg-mcp")) {
+      return opgg(request);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};
