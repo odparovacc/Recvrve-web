@@ -14,7 +14,7 @@
   // WEB_APP_URL (optional): where the browser version of the app is served, e.g.
   // "https://odparova.cc/" or "https://recvrve.example.com/". Link pages then offer
   // "Open in the browser", and that origin may create rooms (CORS).
-  "vars": { "PUBLIC_ORIGIN": "https://odparova.cc" },
+  "vars": { "PUBLIC_ORIGIN": "https://odparova.cc", "WEB_APP_URL": "https://browser.recvrve.online/" },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
   },
