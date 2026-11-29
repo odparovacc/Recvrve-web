@@ -3,7 +3,7 @@
 # Recvrve (browser version)
 Draft preparation tool with features that shouldve existed 5 years ago.
 
-Current version: **0.2.1 Beta**. Copyright (C) 2026 [odparovacc](https://github.com/odparovacc). Licensed under the GNU General Public License, version 2 or (at your option) any later version (see `LICENSE`). The fonts and libraries it includes keep their own licenses, collected in `THIRD-PARTY-NOTICES.txt` (installed next to the app; regenerate it with `python tools/third_party_notices.py` after changing dependencies — the Windows installer workflow does so on every build).
+Current version: **0.3.1 Beta**. Copyright (C) 2026 [odparovacc](https://github.com/odparovacc). Licensed under the GNU General Public License, version 2 or (at your option) any later version (see `LICENSE`). The fonts and libraries it includes keep their own licenses, collected in `THIRD-PARTY-NOTICES.txt` (installed next to the app; regenerate it with `python tools/third_party_notices.py` after changing dependencies — the Windows installer workflow does so on every build).
 
 This repository is the browser version of the desktop app
 [Recvrve](https://github.com/odparovacc/Recvrve-drafting-tool): the same Rust code,
@@ -834,7 +834,7 @@ the editor, saved or not.
   Previews / Tooltips toggles and the button settings are
   saved in `config/settings.json`.
 
-The window title shows the version from `version` in `Cargo.toml` ("Recvrve 0.2.1 Beta"),
+The window title shows the version from `version` in `Cargo.toml` ("Recvrve 0.3.1 Beta"),
 and the window uses the app icon. The icon's source is `assets/icon/recvrve.svg`; the window
 icon `recvrve-256.png` and the Windows icon `recvrve.ico` (16–256 px, used for the executable,
 its shortcuts, saved files and the installer) are rendered from it.
