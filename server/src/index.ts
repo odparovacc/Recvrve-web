@@ -229,7 +229,7 @@ export default {
       if (request.method !== "POST") return text(405, "POST only.");
       return allowWebApp(await createRoom(request, env), web);
     }
-    if (path === "/v1/health") return text(200, "ok");
+    if (path === "/v1/health") return allowWebApp(text(200, "ok"), webAppOrigin(request, env));
     const ws = /^\/v1\/rooms\/([^/]+)\/ws$/.exec(path);
     if (ws) {
       if (!ROOM_ID.test(ws[1])) return text(404, "No such room.");
