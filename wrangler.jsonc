@@ -13,5 +13,12 @@
   },
   // To serve it on your own domain (whose DNS is on Cloudflare), uncomment and edit:
   "routes": [{ "pattern": "browser.recvrve.online", "custom_domain": true }],
+  // An earlier build put the versus server on this Worker, which left its Durable Object
+  // class behind; v2 removes it. (Only needed for that Worker: a fresh deploy elsewhere can
+  // drop these migrations.)
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "deleted_classes": ["Room"] }
+  ],
   "observability": { "enabled": true }
 }

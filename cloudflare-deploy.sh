@@ -8,4 +8,6 @@ cd "$(dirname "$0")"
 npx wrangler deploy
 cd server
 npm ci --no-audit --no-fund
-npx wrangler deploy --env=""
+# Cloudflare's builds set WRANGLER_CI_OVERRIDE_NAME to the connected Worker (recvrve-web),
+# which would put the server in place of the web app: the server keeps its own name.
+env -u WRANGLER_CI_OVERRIDE_NAME -u WRANGLER_CI_MATCH_TAG npx wrangler deploy --env=""
