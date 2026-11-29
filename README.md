@@ -44,18 +44,22 @@ e.g. `{ "pattern": "recvrve.example.com", "custom_domain": true }`, then deploy 
 
 **Cloudflare's Git builds** (the repository connected under Workers & Pages): set the
 build command to `./cloudflare-build.sh` (it installs Rust and wasm-bindgen, then runs
-`build.sh`) and keep the deploy command `npx wrangler deploy`.
+`build.sh`) and the deploy command to `./cloudflare-deploy.sh` (it deploys the web app,
+then its versus server).
 
 **Automatic deploys from GitHub Actions** (instead): `.github/workflows/deploy.yml` builds and deploys on every push to
 `main` (and from the Actions tab). Add two repository secrets first:
 `CLOUDFLARE_API_TOKEN` (a token from the "Edit Cloudflare Workers" template) and
 `CLOUDFLARE_ACCOUNT_ID`.
 
-**Versus mode** uses the versus server in `server/` (see `server/README.md`), by default
-`https://odparova.cc`. If the web app runs on another origin than the server, set
-`WEB_APP_URL` in `server/wrangler.jsonc` to the web app's address and redeploy the
-server: it then lets that origin create rooms, and join/watch link pages offer
-"Open in the browser" (which opens `<web app>?link=recvrve://join/...`).
+**Versus mode** uses the web app's own versus server, `server/` here (see
+`server/README.md`): the Worker `recvrve-web-versus` at `https://versus.recvrve.online`,
+the default server in the app. (The desktop app keeps its server on `odparova.cc`; settings
+that still name it move to the new default.) `./cloudflare-deploy.sh` deploys it with the
+web app; by hand: `cd server && npm install && npx wrangler deploy --env=""`.
+`WEB_APP_URL` in `server/wrangler.jsonc` is the web app's address: that origin may create
+rooms, and join/watch link pages offer "Open in the browser" (which opens
+`<web app>?link=recvrve://join/...`).
 
 ## Differences from the desktop app
 
@@ -960,7 +964,7 @@ theme.
 ## Versus mode
 
 Two players draft against each other, each on their own computer, through the versus
-server (`https://odparova.cc` by default); anyone with the watch link can follow along.
+server (`https://versus.recvrve.online` by default); anyone with the watch link can follow along.
 Each window adds the drafted lines to its own tree as the draft happens.
 
 **Versus** in the top bar opens the Versus window:

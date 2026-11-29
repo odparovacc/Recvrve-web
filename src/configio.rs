@@ -307,6 +307,9 @@ impl UiSettings {
                 .ok()
                 .and_then(|text| serde_json::from_str(&text).ok())
                 .unwrap_or_default();
+        if settings.versus_server.trim_end_matches('/') == crate::versus::DESKTOP_SERVER {
+            settings.versus_server = crate::versus::DEFAULT_SERVER.to_string();
+        }
         settings.layout = settings.layout.clamped();
         settings.tile_size = settings.tile_size.clamp(TILE_MIN, TILE_MAX);
         settings.graph_zoom_v = settings.graph_zoom_v.clamp(ZOOM_MIN, ZOOM_MAX);

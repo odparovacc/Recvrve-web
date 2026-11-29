@@ -31,16 +31,17 @@ npm run e2e         # in another terminal, while `npm run dev` runs
 many rooms. To point the app at the local server, set the versus server to
 `http://127.0.0.1:8787` in the app's Versus window (under the server field).
 
-## Deploy to odparova.cc
+## Deploy to versus.recvrve.online
 
-1. The `odparova.cc` zone must be on Cloudflare (its DNS managed there), in the account
-   you deploy with.
-2. `npx wrangler login` once, then `npx wrangler deploy` from this folder.
-3. The Worker only takes `odparova.cc/v1/*`, `/join/*` and `/watch/*` (see `routes` in
-   `wrangler.jsonc`), so the rest of the site can be served by something else. If nothing
-   serves `odparova.cc` itself yet, its DNS still needs a proxied record (e.g. an `AAAA`
-   record to `100::`), or the routes never see a request.
-4. Check: `curl https://odparova.cc/v1/health` prints `ok`.
+This copy is the browser version's server: the Worker `recvrve-web-versus` on its own
+subdomain, apart from the desktop app's server (`recvrve-versus` on `odparova.cc`).
+
+1. The `recvrve.online` zone must be on Cloudflare (its DNS managed there), in the account
+   you deploy with, and no DNS record may exist for `versus` yet: Cloudflare makes it
+   (and the certificate) on the first deploy.
+2. `npx wrangler login` once, then `npx wrangler deploy --env=""` from this folder (or
+   `../cloudflare-deploy.sh`, which deploys the web app too).
+3. Check: `curl https://versus.recvrve.online/v1/health` prints `ok`.
 
 Durable Objects use the SQLite storage backend (`new_sqlite_classes`), which works on
 the free plan; check Cloudflare's current limits and pricing for your account. Rate

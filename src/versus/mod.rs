@@ -18,7 +18,11 @@ use crate::tree::{EMPTY, NO_BAN};
 use protocol::{FearlessMode, GameRecord, Phase, Seat, State};
 
 /// The server the app uses unless changed in the Versus window.
-pub const DEFAULT_SERVER: &str = "https://odparova.cc";
+/// The browser version's own versus server (see `server/`).
+pub const DEFAULT_SERVER: &str = "https://versus.recvrve.online";
+/// The desktop app's server, the default before: saved settings that still name it move to
+/// [`DEFAULT_SERVER`], since it doesn't take rooms from the browser version.
+pub const DESKTOP_SERVER: &str = "https://odparova.cc";
 
 /// The app value of a champion key.
 pub fn value_of_key(key: &str) -> Option<u8> {
@@ -261,7 +265,7 @@ pub fn server_origin(text: &str) -> Result<String, String> {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-');
     if !valid_host {
-        return Err("The server must be a plain address like https://odparova.cc.".into());
+        return Err("The server must be a plain address like https://versus.recvrve.online.".into());
     }
     let local = host == "localhost" || host == "127.0.0.1";
     match scheme.to_ascii_lowercase().as_str() {
@@ -322,7 +326,7 @@ mod tests {
 
     #[test]
     fn links() {
-        let s = DEFAULT_SERVER;
+        let s = DESKTOP_SERVER;
         let join = Link {
             kind: LinkKind::Join,
             room: "abcdefghij".into(),

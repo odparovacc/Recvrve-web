@@ -1,28 +1,28 @@
 // Deploy with `npx wrangler deploy` from this folder (see README.md here).
+// This is the browser version's own versus server, at versus.recvrve.online: a Worker of
+// its own (recvrve-web-versus), apart from the desktop app's server on odparova.cc.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "recvrve-versus",
+  "name": "recvrve-web-versus",
   "main": "src/index.ts",
   "compatibility_date": "2025-11-01",
-  // Only the versus paths of odparova.cc go to this Worker, so the rest of the site can
-  // be served by something else.
-  "routes": [
-    { "pattern": "odparova.cc/v1/*", "zone_name": "odparova.cc" },
-    { "pattern": "odparova.cc/join/*", "zone_name": "odparova.cc" },
-    { "pattern": "odparova.cc/watch/*", "zone_name": "odparova.cc" }
-  ],
-  // WEB_APP_URL (optional): where the browser version of the app is served, e.g.
-  // "https://odparova.cc/" or "https://recvrve.example.com/". Link pages then offer
+  // The whole subdomain is this Worker's; Cloudflare makes its DNS record and certificate
+  // on deploy (the recvrve.online zone must be in the account).
+  "routes": [{ "pattern": "versus.recvrve.online", "custom_domain": true }],
+  // WEB_APP_URL: where the browser version of the app is served. Link pages offer
   // "Open in the browser", and that origin may create rooms (CORS).
-  "vars": { "PUBLIC_ORIGIN": "https://odparova.cc", "WEB_APP_URL": "https://browser.recvrve.online/" },
+  "vars": {
+    "PUBLIC_ORIGIN": "https://versus.recvrve.online",
+    "WEB_APP_URL": "https://browser.recvrve.online/"
+  },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   // Per address: rooms created, and WebSocket connections opened, per minute.
   "ratelimits": [
-    { "name": "CREATE_LIMIT", "namespace_id": "4801", "simple": { "limit": 10, "period": 60 } },
-    { "name": "CONNECT_LIMIT", "namespace_id": "4802", "simple": { "limit": 60, "period": 60 } }
+    { "name": "CREATE_LIMIT", "namespace_id": "4811", "simple": { "limit": 10, "period": 60 } },
+    { "name": "CONNECT_LIMIT", "namespace_id": "4812", "simple": { "limit": 60, "period": 60 } }
   ],
   "observability": { "enabled": true },
   // `npx wrangler dev --env local`: the same Worker with generous limits, for the
