@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "The Recvrve versus server: a Cloudflare Worker with one Durable Object per room (see ../protocol/PROTOCOL.md).",
-  "license": "GPL-2.0-or-later",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "test": "node --test test/*.test.ts",
     "dev": "wrangler dev --env local --port 8787",

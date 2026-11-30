@@ -368,6 +368,15 @@ pub fn ShortcutsPanel(
                     {menus}
                 }
                 div { class: "help-body", {body} }
+                // What the GNU GPL asks a site serving the app to point to.
+                p { class: "export-hint help-legal",
+                    {concat!("Recvrve ", env!("CARGO_PKG_VERSION"), " · Free software under the GNU GPL, version 3 or later · ")}
+                    a { href: "https://github.com/odparovacc/Recvrve-web", target: "_blank", rel: "noopener", "Source code" }
+                    " · "
+                    a { href: "LICENSE", target: "_blank", rel: "noopener", "License" }
+                    " · "
+                    a { href: "THIRD-PARTY-NOTICES.txt", target: "_blank", rel: "noopener", "Third-party notices" }
+                }
                 if editing() {
                     if let Some(m) = message() {
                         p { class: "kb-message", "{m}" }

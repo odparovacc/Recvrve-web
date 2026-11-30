@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes THIRD-PARTY-NOTICES.txt: the licenses of everything Recvrve.exe contains.
+"""Writes THIRD-PARTY-NOTICES.txt: the licenses of everything the browser version contains.
 
     python tools/third_party_notices.py [OUTPUT] [--target TRIPLE]
 
 Run it from the repository root after `cargo fetch` (it reads the crates' own license and
 NOTICE files from Cargo's download cache). It lists the crates built into the app for the
-target (Windows by default; build and test-only crates are left out), each with its license
+target (WebAssembly by default; build and test-only crates are left out), each with its license
 files, identical texts printed once with every crate that uses them, then the fonts and
 other material bundled in the app (from `assets/`).
 
@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 
-DEFAULT_TARGET = "x86_64-pc-windows-msvc"
+DEFAULT_TARGET = "wasm32-unknown-unknown"
 PREFERRED = ["MIT", "Zlib", "BSD-3-Clause", "BSD-2-Clause", "ISC", "0BSD", "Unlicense",
              "MIT-0", "CC0-1.0", "BSL-1.0", "Apache-2.0", "MPL-2.0", "Unicode-3.0"]
 LICENSE_FILE = re.compile(r"^(LICEN[CS]E|COPYING|NOTICE|UNLICENSE)", re.IGNORECASE)
@@ -141,12 +141,13 @@ def bundled_material():
         with open(path, encoding="utf-8", errors="replace") as f:
             return f.read().strip()
     return [
-        ("Lexend Deca font (assets/fonts, built into Recvrve.exe)\n"
+        ("Lexend Deca font (assets/fonts, built into the app and served with it as\n"
+         "champ/fonts/LexendDeca.ttf)\n"
          "Copyright 2018 The Lexend Project Authors (https://github.com/googlefonts/lexend)",
          read("assets/fonts/LexendDeca-OFL.txt")),
-        ("DejaVu Sans font (assets/fonts, built into Recvrve.exe, for export text Lexend "
+        ("DejaVu Sans font (assets/fonts, built into the app, for export text Lexend "
          "Deca lacks)", read("assets/fonts/LICENSE-DejaVu.txt")),
-        ("Counter pick statistics (assets/counters.json, built into Recvrve.exe, and the\n"
+        ("Counter pick statistics (assets/counters.json, built into the app, and the\n"
          "files View > Update counter data downloads)",
          "The matchup statistics are OP.GG's (https://op.gg), read from its public MCP server\n"
          "(https://mcp-api.op.gg/mcp). Recvrve isn't affiliated with or endorsed by OP.GG."),
@@ -182,7 +183,7 @@ def main():
     out = [
         "Third-party notices for Recvrve",
         "",
-        "Recvrve is licensed under the GNU General Public License, version 2 or (at your",
+        "Recvrve is licensed under the GNU General Public License, version 3 or (at your",
         "option) any later version; see LICENSE. It contains the fonts and libraries below,",
         "each under its own license. A library offered under a choice of licenses is used",
         "under the most permissive one (MIT where offered), whose text is printed.",

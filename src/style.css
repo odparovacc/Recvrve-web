@@ -2426,3 +2426,7 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
 .vs-role-row { display: flex; align-items: center; gap: 10px; }
 .vs-role-icon { width: 36px; height: 36px; border-radius: 4px; }
 .vs-role-name { flex: 1; font-weight: 600; }
+
+/* The license line under the Help window (browser version). */
+.help-legal { margin: 10px 0 0; text-align: center; }
+.help-legal a { color: inherit; text-decoration: underline; }

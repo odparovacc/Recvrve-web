@@ -3,7 +3,7 @@
 # Recvrve (browser version)
 Draft preparation tool with features that shouldve existed 5 years ago.
 
-Current version: **0.3.1 Beta**. Copyright (C) 2026 [odparovacc](https://github.com/odparovacc). Licensed under the GNU General Public License, version 2 or (at your option) any later version (see `LICENSE`). The fonts and libraries it includes keep their own licenses, collected in `THIRD-PARTY-NOTICES.txt` (installed next to the app; regenerate it with `python tools/third_party_notices.py` after changing dependencies — the Windows installer workflow does so on every build).
+Current version: **0.3.1 Beta**. Copyright (C) 2026 [odparovacc](https://github.com/odparovacc). Licensed under the GNU General Public License, version 3 or (at your option) any later version (see `LICENSE`). The desktop app is under version 2 or later; this browser version uses version 3 or later because it includes libraries under the Apache License 2.0 (`ab_glyph`, `owned_ttf_parser`, `ciborium`, `sync_wrapper`), which is compatible with GPLv3 but not GPLv2. The fonts and libraries it includes keep their own licenses, collected in `THIRD-PARTY-NOTICES.txt` (served with the site; regenerate it with `python3 tools/third_party_notices.py` after changing dependencies).
 
 This repository is the browser version of the desktop app
 [Recvrve](https://github.com/odparovacc/Recvrve-drafting-tool): the same Rust code,
