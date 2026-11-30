@@ -3,6 +3,7 @@
 //! re-renders when something it reads changes, not whenever the app does.
 
 pub mod groups_panel;
+pub mod help;
 pub mod overlays;
 pub mod pool;
 pub mod share_bar;
@@ -67,7 +68,10 @@ pub struct Ctx {
     pub active_theme: Memo<theme::Theme>,
     pub share_open: Signal<bool>,
     pub share_draft: Signal<Option<(String, String, String)>>,
+    /// The Settings panel (shortcuts, button settings, view, theme).
     pub help_open: Signal<bool>,
+    /// The Help popup (getting started, the guide).
+    pub guide_open: Signal<bool>,
     pub keybinds: Signal<keys::Keybinds>,
     pub recording: Signal<Option<shortcuts_panel::RecordTarget>>,
     pub kb_message: Signal<Option<String>>,
@@ -446,7 +450,7 @@ impl LineInfo {
     }
 }
 
-/// Whether a panel button is shown (Help → Button settings).
+/// Whether a panel button is shown (Settings → Button settings).
 pub fn show(settings: &configio::UiSettings, b: buttons::Button) -> bool {
     buttons::shown(&settings.buttons, b)
 }

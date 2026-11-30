@@ -33,6 +33,7 @@ mod groups;
 mod history;
 mod keys;
 mod layout;
+mod links;
 mod merge;
 mod merge_panel;
 mod node_preview;
@@ -636,8 +637,11 @@ fn App() -> Element {
     // encodes to that string, so any change to the tree replaces it with the fresh string.
     // Also holds the message explaining why the text doesn't load.
     let mut share_draft = use_signal(|| None::<(String, String, String)>);
+    // The Settings panel (shortcuts, button settings, view, theme; the ⚙ button or Ctrl+,).
     let mut help_open = use_signal(|| false);
-    // Keyboard shortcuts (see keys.rs) and the shortcut being recorded in the Help panel.
+    // The Help popup (getting started, and the link to the guide).
+    let mut guide_open = use_signal(|| false);
+    // Keyboard shortcuts (see keys.rs) and the shortcut being recorded in the Settings panel.
     let kb_loaded = use_hook(keys::Keybinds::load);
     let mut keybinds = use_signal(|| kb_loaded.0.clone());
     let mut recording = use_signal(|| None::<shortcuts_panel::RecordTarget>);
@@ -649,8 +653,11 @@ fn App() -> Element {
     use_effect(move || {
         if !help_open() {
             recording.set(None);
-        } else if !ui_settings.peek().help_seen {
-            // Opened once (click or shortcut): the Help button stops glowing for good.
+        }
+    });
+    use_effect(move || {
+        if guide_open() && !ui_settings.peek().help_seen {
+            // Opened once: the Help button stops glowing for good.
             ui_settings.write().help_seen = true;
             if let Err(e) = ui_settings.peek().save() {
                 eprintln!("could not save UI settings: {e}");
@@ -670,7 +677,7 @@ fn App() -> Element {
     let mut pruned = use_signal(|| None::<tree::Pruned>);
     // Branches taken out by "Remove conflicting", until they are restored.
     let mut pruned_conflicts = use_signal(|| None::<tree::Pruned>);
-    // Ctrl+Shift+W: the next champion or group clicked becomes the selected node's value.
+    // Set mode (Alt+W): the next champion or group clicked becomes the selected node's value.
     let mut set_mode = use_signal(|| false);
     let mut history = use_signal(History::default);
     // For each node, the child that was last on the selected path. Shift+X follows it when
@@ -845,10 +852,10 @@ fn App() -> Element {
         }
     };
 
-    // Ctrl+D, Ctrl+Alt+D, Ctrl+Shift+D: copies a branch, then selects the copy of the
+    // Alt+N, Alt+L, Alt+Shift+L: copies a branch, then selects the copy of the
     // selected node.
     let mut duplicate = move |action: keys::Action| {
-        // Ctrl+D copies every selected node's branch; the copies become the selection.
+        // Alt+N copies every selected node's branch; the copies become the selection.
         if action == keys::Action::DuplicateBranch && !extra.peek().is_empty() {
             let nodes = selection();
             let before = snapshot();
@@ -1385,7 +1392,7 @@ fn App() -> Element {
             }
         });
     };
-    // Ctrl+H: hides or shows the selected node's branches. Not an edit: no undo step.
+    // Alt+H: hides or shows the selected node's branches. Not an edit: no undo step.
     let mut toggle_hidden = move || {
         let id = cursor();
         let collapsed = tree.peek().get(id).is_some_and(|n| n.is_collapsed());
@@ -1396,13 +1403,13 @@ fn App() -> Element {
             t.set_collapsed(n, !collapsed);
         }
     };
-    // Ctrl+Alt+H: shows every hidden branch.
+    // Alt+Shift+H: shows every hidden branch.
     let mut show_all_hidden = move || {
         if tree.peek().any_collapsed() {
             tree.write().expand_all();
         }
     };
-    // Ctrl+Alt+H: hides the branches below every topmost unreachable node, as Ctrl+H
+    // Alt+J: hides the branches below every topmost unreachable node, as Alt+H
     // does (the nodes themselves stay, showing how much is hidden), or shows them again
     // when they are all hidden already.
     let mut hide_unreachable = move || {
@@ -1546,7 +1553,7 @@ fn App() -> Element {
         show_parked(p);
         active_tab.set(id);
     };
-    // Ctrl+T: a new tab with an empty tree, using the active tab's group config.
+    // Alt+T: a new tab with an empty tree, using the active tab's group config.
     let mut new_tab = move || {
         let empty = DraftTree::with_groups(tree.peek().groups().clone());
         open_tab(
@@ -2118,7 +2125,7 @@ fn App() -> Element {
         cursor.set(parent);
     };
 
-    // Ctrl+M: marks the lines ending at the selected nodes, or, when the active node is on
+    // Alt+S: marks the lines ending at the selected nodes, or, when the active node is on
     // a marked line, unmarks them: a marked node loses its mark, a node starred only for a
     // marked line below it loses the marks below it.
     let mut toggle_mark = move || {
@@ -2291,7 +2298,7 @@ fn App() -> Element {
         }
     };
 
-    // Ctrl+W: sets the selected node to "No ban" / "Empty", keeping its subtree.
+    // Alt+O: sets the selected node to "No ban" / "Empty", keeping its subtree.
     let mut empty_current = move || {
         if !extra.peek().is_empty() {
             let nodes = selection();
@@ -3130,8 +3137,9 @@ fn App() -> Element {
                 }
                 Save | Copy | ToggleFilter(_) | ClearFilters | ToggleSetMode
                 | ToggleRGroupFilter | ToggleFullscreen | Help | CloseOverlays | NewTab
-                | NextTab | TabToNewWindow | RenameTab | Load | Merge | Export | ZoomIn
-                | ZoomOut | ZoomReset | PanUp | PanDown | PanLeft | PanRight => {}
+                | NextTab | PrevTab | CloseTab | Guide | TabToNewWindow | RenameTab | Load
+                | Merge | Export | ZoomIn | ZoomOut | ZoomReset | PanUp | PanDown | PanLeft
+                | PanRight => {}
                 _ => {
                     show_notice(format!(
                         "Follow mode doesn't change the tree. Leave it{} to edit.",
@@ -3183,6 +3191,16 @@ fn App() -> Element {
                 if let Some(n) = next {
                     switch_tab(n);
                 }
+            }
+            PrevTab => {
+                let prev = tabs::prev_tab(&tab_list.peek(), *active_tab.peek());
+                if let Some(n) = prev {
+                    switch_tab(n);
+                }
+            }
+            CloseTab => {
+                let id = *active_tab.peek();
+                request_close(id);
             }
             Follow => start_follow(),
             // Only in follow mode.
@@ -3361,6 +3379,7 @@ fn App() -> Element {
             ToggleSetMode => filter_intersect.toggle(),
             ToggleFullscreen => set_fullscreen(!fullscreen()),
             Help => help_open.toggle(),
+            Guide => guide_open.toggle(),
             CloseOverlays => {
                 // Esc while a tab's name is typed only stops that (keeping the old name).
                 if tab_renaming.peek().is_some() {
@@ -3369,6 +3388,7 @@ fn App() -> Element {
                 }
                 // Esc first closes whatever is open; with nothing open it leaves fullscreen.
                 let anything_open = help_open()
+                    || guide_open()
                     || find_open()
                     || set_mode()
                     || merge_open()
@@ -3397,6 +3417,7 @@ fn App() -> Element {
                 view_menu_open.set(false);
                 warning.set(None);
                 help_open.set(false);
+                guide_open.set(false);
                 find_open.set(false);
                 set_mode.set(false);
                 if !dialog_open() {
@@ -3861,6 +3882,7 @@ fn App() -> Element {
         share_open,
         share_draft,
         help_open,
+        guide_open,
         keybinds,
         recording,
         kb_message,
@@ -3950,6 +3972,7 @@ fn App() -> Element {
             }
             ui::overlays::Overlays {}
             ui::versus::VersusOverlays {}
+            ui::help::HelpWindow {}
         }
     }
 }
