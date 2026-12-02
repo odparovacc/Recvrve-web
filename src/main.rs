@@ -552,6 +552,16 @@ fn App() -> Element {
         fullscreen.set(on);
         crate::web::set_fullscreen(on);
     };
+    // Esc (or F11) while the page is in full screen goes to the browser, which leaves full
+    // screen without the page seeing the key: the app leaves its fullscreen layout too.
+    use_future(move || async move {
+        let mut exits = crate::web::fullscreen_exits();
+        while exits.recv().await.is_some() {
+            if *fullscreen.peek() {
+                fullscreen.set(false);
+            }
+        }
+    });
     let mut view_menu_open = use_signal(|| false);
     // The row the graph's drawn window is centred on (see `tree_view::GraphWindow`);
     // `None` draws it around the selected node.

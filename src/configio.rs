@@ -164,6 +164,10 @@ pub struct UiSettings {
     pub smooth_animations: bool,
     /// The graph runs top to bottom (true) or left to right (false).
     pub graph_vertical: bool,
+    /// Left to right became the browser version's default after settings had already been
+    /// saved with top to bottom: set once that switch was made (see `load`), so a later
+    /// choice of top to bottom stays.
+    pub graph_left_to_right_default: bool,
     /// Graph zoom (Ctrl+wheel), 1 = 100%: top to bottom and left to right.
     pub graph_zoom_v: f64,
     pub graph_zoom_h: f64,
@@ -204,7 +208,8 @@ impl Default for UiSettings {
             hidden: Hidden::default(),
             easter_eggs: true,
             smooth_animations: true,
-            graph_vertical: true,
+            graph_vertical: false,
+            graph_left_to_right_default: true,
             graph_zoom_v: 1.0,
             graph_zoom_h: 1.0,
             node_previews: true,
@@ -307,6 +312,10 @@ impl UiSettings {
                 .ok()
                 .and_then(|text| serde_json::from_str(&text).ok())
                 .unwrap_or_default();
+        if !settings.graph_left_to_right_default {
+            settings.graph_vertical = false;
+            settings.graph_left_to_right_default = true;
+        }
         if settings.versus_server.trim_end_matches('/') == crate::versus::DESKTOP_SERVER {
             settings.versus_server = crate::versus::DEFAULT_SERVER.to_string();
         }
@@ -393,6 +402,7 @@ mod tests {
             easter_eggs: false,
             smooth_animations: false,
             graph_vertical: false,
+            graph_left_to_right_default: true,
             graph_zoom_v: 1.5,
             graph_zoom_h: 0.5,
             node_previews: false,

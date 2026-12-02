@@ -76,6 +76,25 @@ pub fn set_fullscreen(on: bool) {
     }
 }
 
+/// Tells when the page leaves full screen, however it does: browsers keep Esc (and F11)
+/// for themselves while a page is in full screen, so the page never sees that key.
+pub fn fullscreen_exits() -> tokio::sync::mpsc::UnboundedReceiver<()> {
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+    if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+        let doc = document.clone();
+        let on_change = Closure::<dyn FnMut()>::new(move || {
+            if doc.fullscreen_element().is_none() {
+                let _ = tx.send(());
+            }
+        });
+        let _ = document
+            .add_event_listener_with_callback("fullscreenchange", on_change.as_ref().unchecked_ref());
+        // Lives as long as the page.
+        on_change.forget();
+    }
+    rx
+}
+
 /// The answer to an HTTP request.
 pub struct HttpResponse {
     pub status: u16,
