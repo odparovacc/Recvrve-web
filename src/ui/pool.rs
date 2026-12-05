@@ -67,6 +67,8 @@ pub fn ChampionPool() -> Element {
     let line = ctx.line.read();
     let slot_chosen = line.slot.is_some();
     let sandbox_on = (ctx.sandbox)();
+    // Sandbox mode shows its own note (below the search box) instead of the copy one.
+    let sandbox_bar = line.slot.is_some() || sandbox_on;
     let editing = line.editing;
     // A live versus room: grid clicks are this player's actions, nothing else (the
     // versus bar above says whose turn it is; the search box stays usable).
@@ -209,23 +211,7 @@ pub fn ChampionPool() -> Element {
                 }
                 // Over the search box, so holding the modifiers never moves the tiles.
                 // Not during a versus room: grid clicks go to the room then.
-                if versus_live {
-                    {rsx! {}}
-                } else if line.slot.is_some() {
-                    div {
-                        class: "copy-banner sandbox",
-                        title: "Each value clicked or dropped here makes a new line: the selected line with this slot changed, empty steps up to it. Existing branches stay as they are. Click the slot again to empty and unchoose it; clicking a node in the graph or Esc leaves sandbox mode.",
-                        "Sandbox · "
-                        b { "{line.set_target}" }
-                        ": each champion clicked or dropped makes a new line"
-                    }
-                } else if sandbox_on {
-                    div {
-                        class: "copy-banner sandbox",
-                        title: "Click a pick or ban slot in a side panel, or drop a champion on one: each value makes a new line. Until then grid clicks add below the selected node as usual, and Delete only empties nodes. Clicking a node in the graph or Esc leaves sandbox mode.",
-                        "Sandbox · click or drop on a slot in a side panel"
-                    }
-                } else if line.copying {
+                if !versus_live && !sandbox_bar && line.copying {
                     div {
                         class: "copy-banner",
                         title: "Copies the selected node and everything below it with the clicked value in its place, or merges into the sibling that already has it. Values that break the line make a conflicting branch.",
@@ -233,6 +219,23 @@ pub fn ChampionPool() -> Element {
                         b { "{line.set_target}" }
                         " and its branches with another value"
                     }
+                }
+            }
+            // Sandbox mode's note, below the search box rather than over it, so the search
+            // can still be edited while a slot is chosen.
+            if !versus_live && line.slot.is_some() {
+                div {
+                    class: "copy-banner sandbox inline",
+                    title: "Each value clicked or dropped here makes a new line: the selected line with this slot changed, empty steps up to it. Existing branches stay as they are. Click the slot again to empty and unchoose it; clicking a node in the graph or Esc leaves sandbox mode.",
+                    "Sandbox · "
+                    b { "{line.set_target}" }
+                    ": each champion clicked or dropped makes a new line"
+                }
+            } else if !versus_live && sandbox_on {
+                div {
+                    class: "copy-banner sandbox inline",
+                    title: "Click a pick or ban slot in a side panel, or drop a champion on one: each value makes a new line. Until then grid clicks add below the selected node as usual, and Delete only empties nodes. Clicking a node in the graph or Esc leaves sandbox mode.",
+                    "Sandbox · click or drop on a slot in a side panel"
                 }
             }
             if ICON_DIR.get().is_some_and(Option::is_none) {

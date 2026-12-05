@@ -2461,3 +2461,7 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
     box-shadow: 0 0 0 1px rgba(232, 184, 72, 0.55);
 }
 .settings-search-mark.current { background: rgba(232, 184, 72, 0.5); box-shadow: 0 0 0 2px rgb(232, 184, 72); }
+
+/* Sandbox mode's note: its own row under the search box (not over it), so the search can
+   be edited while a slot is chosen. */
+.copy-banner.inline { position: static; inset: auto; min-height: 34px; margin-top: 6px; flex: none; }
