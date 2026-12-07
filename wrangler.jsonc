@@ -20,5 +20,9 @@
     { "tag": "v1", "new_sqlite_classes": ["Room"] },
     { "tag": "v2", "deleted_classes": ["Room"] }
   ],
+  // Requests to the OP.GG pass-through per address per minute (see worker/index.js).
+  "ratelimits": [
+    { "name": "OPGG_LIMIT", "namespace_id": "4821", "simple": { "limit": 600, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }

@@ -5,12 +5,21 @@
 const OPGG = "https://mcp-api.op.gg/mcp";
 const MAX_BODY = 16 * 1024;
 
-async function opgg(request) {
+async function opgg(request, env) {
   if (request.method !== "POST") return new Response("POST only.", { status: 405 });
-  // Only the app's own pages.
+  // Only the app's own pages: browsers always send their page's origin with a POST, so a
+  // request without it (a script, a bot) or from another site is refused. That keeps the
+  // route from being an open relay to OP.GG on this Worker's quota.
   const origin = request.headers.get("Origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (origin !== new URL(request.url).origin) {
     return new Response("Forbidden.", { status: 403 });
+  }
+  // And a ceiling per address: a counter update makes a few hundred requests over a minute
+  // or two, far under it.
+  if (env.OPGG_LIMIT) {
+    const key = request.headers.get("CF-Connecting-IP") ?? "unknown";
+    const { success } = await env.OPGG_LIMIT.limit({ key });
+    if (!success) return new Response("Too many requests.", { status: 429 });
   }
   const body = await request.text();
   if (body.length > MAX_BODY) return new Response("Too large.", { status: 413 });
@@ -39,7 +48,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/opgg-mcp" || url.pathname.endsWith("/api/opgg-mcp")) {
-      return opgg(request);
+      return opgg(request, env);
     }
     return env.ASSETS.fetch(request);
   },
