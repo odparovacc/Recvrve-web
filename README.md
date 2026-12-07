@@ -375,8 +375,7 @@ differ resets them to the defaults.
 
 ## Follow mode
 
-During a real draft (a scrim, a stage game on stream), **Follow** in the top bar (shown
-under Settings (⚙) → Button settings) or
+During a real draft (a scrim, a stage game on stream), **Follow** in the top bar or
 **Ctrl + Shift + L** lets you enter each action as it happens and see what you prepared for it.
 It starts from the empty draft; while it is on, the tree can't be changed.
 

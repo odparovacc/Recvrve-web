@@ -212,6 +212,7 @@ impl Button {
                 | Share
                 | Fearless
                 | Versus
+                | Follow
                 | SelectionFilters
                 | SelectionEdit
                 | ClearFilters
