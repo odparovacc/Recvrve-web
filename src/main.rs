@@ -419,6 +419,13 @@ fn App() -> Element {
         let Some(mut f) = follow.peek().clone() else {
             return;
         };
+        // After the Other tile: a champion not prepared here is an *other* pick (see
+        // follow.rs); the selection stays where it was taken, as no branch holds it.
+        if f.picking_other && f.can_enter_other(&tree.peek(), value) {
+            f.enter_other(&tree.peek(), value);
+            follow.set(Some(f));
+            return;
+        }
         if !f.can_enter(value) {
             return;
         }
@@ -426,6 +433,15 @@ fn App() -> Element {
         if let Some(&best) = f.current().first() {
             cursor.set(best);
         }
+        follow.set(Some(f));
+    };
+    // The Other tile: the next grid click picks a champion that isn't prepared (again to
+    // cancel).
+    let mut follow_toggle_other = move || {
+        let Some(mut f) = follow.peek().clone() else {
+            return;
+        };
+        f.picking_other = !f.picking_other && f.offers_other(&tree.peek());
         follow.set(Some(f));
     };
     // The selection: the active node first, then the others still at its depth.
@@ -3418,6 +3434,7 @@ fn App() -> Element {
                     || sel_editor_open()
                     || tab_menu.read().is_some()
                     || sandbox()
+                    || follow.read().as_ref().is_some_and(|f| f.picking_other)
                     || versus_open()
                     || window_close_confirm.read().is_some();
                 if !anything_open && fullscreen() {
@@ -3428,6 +3445,11 @@ fn App() -> Element {
                 warning.set(None);
                 help_open.set(false);
                 guide_open.set(false);
+                if follow.peek().as_ref().is_some_and(|f| f.picking_other) {
+                    if let Some(f) = follow.write().as_mut() {
+                        f.picking_other = false;
+                    }
+                }
                 find_open.set(false);
                 set_mode.set(false);
                 if !dialog_open() {
@@ -3808,6 +3830,7 @@ fn App() -> Element {
         start_follow: use_callback(move |()| start_follow()),
         leave_follow: use_callback(move |()| leave_follow()),
         follow_back: use_callback(move |()| follow_back()),
+        follow_other: use_callback(move |()| follow_toggle_other()),
         toggle_select: use_callback(move |id: NodeId| toggle_select(id)),
         delete_node: use_callback(move |id: NodeId| delete_node(id)),
         reset: use_callback(move |()| reset()),
@@ -4044,8 +4067,9 @@ fn role_slots_of(picks: &[(u8, u8)]) -> Vec<Vec<u8>> {
 /// the role tags of the best fitting prepared node at each step.
 pub(crate) fn follow_line(t: &DraftTree, f: &follow::Follow) -> LineData {
     let values = f.entered.clone();
+    // An *other* pick has no node of its own (the step follows every branch).
     let best: Vec<Option<NodeId>> = (1..=values.len())
-        .map(|k| f.sets[k].first().copied())
+        .map(|k| f.sets[k].first().copied().filter(|_| !f.is_other(k - 1)))
         .collect();
     let ids: Vec<NodeId> = best.iter().map(|b| b.unwrap_or(t.root())).collect();
     let tags: Vec<u8> = best

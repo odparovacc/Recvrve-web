@@ -393,6 +393,13 @@ It starts from the empty draft; while it is on, the tree can't be changed.
   strip at the bottom lists the values prepared for the next step, the grid outlines those
   champions and groups, and champions of a prepared group get that group's ring. The graph
   scrolls along with the draft.
+- **Other:** the strip ends with **Other…** whenever something is prepared for the step.
+  Click it, then a champion in the grid that isn't prepared there (the search box works;
+  Esc or **Cancel** stops). The champion is entered, and instead of leaving the tree,
+  following goes on with every prepared branch below: the strip then shows what all of them
+  prepared for the next step, so the draft can get back onto them, and **Other…** is there
+  again. The bar says how many branches are followed. Team panels show the champion without
+  role tags, as no branch holds it.
 - **Backspace** (or Shift + Z, or **Back**) takes back the last action.
 - **Leaving the tree:** when an action has no prepared branch, a warning says so and offers
   **Back to editor** (leaves follow mode with the last node that fitted selected, ready to

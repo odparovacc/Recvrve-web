@@ -7,6 +7,12 @@
 //! once, best first. Branches that fearless rules out or that conflict never match. When
 //! nothing matches, the draft has left the prepared tree; entering more actions still
 //! records them, but they match nothing. Follow mode never changes the tree.
+//!
+//! **Other:** at any step, a champion that isn't prepared there can be entered as an
+//! *other* pick ([`Follow::enter_other`]). It is recorded like any action, but instead of
+//! leaving the tree, following goes on with every prepared branch below: the next step
+//! offers the values of all of them, so the draft can get back onto the prepared tree
+//! (and another *other* pick works the same way there).
 
 use crate::draft::DRAFT_ORDER;
 use crate::groups;
@@ -33,6 +39,10 @@ pub struct Follow {
     /// The user chose to keep following after leaving the prepared tree, so the warning
     /// stays hidden.
     pub keep_going: bool,
+    /// For each entered step, whether it was an *other* pick (see the module docs).
+    pub others: Vec<bool>,
+    /// The next grid click picks an *other* champion (the Other tile was clicked).
+    pub picking_other: bool,
 }
 
 fn is_wildcard(value: u8) -> bool {
@@ -63,6 +73,8 @@ impl Follow {
             entered: Vec::new(),
             sets: vec![vec![tree.root()]],
             keep_going: false,
+            others: Vec::new(),
+            picking_other: false,
         }
     }
 
@@ -102,7 +114,55 @@ impl Follow {
         let found = !next.is_empty();
         self.entered.push(value);
         self.sets.push(next);
+        self.others.push(false);
+        self.picking_other = false;
         found
+    }
+
+    /// Whether an *other* pick is offered: something is prepared for the next step (with
+    /// nothing below, there is nothing to follow on).
+    pub fn offers_other(&self, tree: &DraftTree) -> bool {
+        self.step().is_some() && !self.options(tree).is_empty()
+    }
+
+    /// Whether `value` can be entered as an *other* pick: a champion (not a group or an
+    /// empty value) that can be entered next and isn't prepared at this step, while
+    /// something is prepared for it.
+    pub fn can_enter_other(&self, tree: &DraftTree, value: u8) -> bool {
+        let options = self.options(tree);
+        self.can_enter(value)
+            && !options.is_empty()
+            && !is_wildcard(value)
+            && !groups::is_group(value)
+            && !options.contains(&value)
+    }
+
+    /// Enters `value` as an *other* pick: every prepared branch below the nodes that fit
+    /// so far is followed on (any that happen to fit `value`, through a group or an empty
+    /// pick, first). Returns whether it was entered.
+    pub fn enter_other(&mut self, tree: &DraftTree, value: u8) -> bool {
+        if !self.can_enter_other(tree, value) {
+            return false;
+        }
+        let skip = skipped(tree);
+        let mut next = matches(tree, self.current(), value);
+        for &n in self.current() {
+            for &c in tree.get(n).map(|n| n.children()).unwrap_or_default() {
+                if !skip(c) && !next.contains(&c) {
+                    next.push(c);
+                }
+            }
+        }
+        self.entered.push(value);
+        self.sets.push(next);
+        self.others.push(true);
+        self.picking_other = false;
+        true
+    }
+
+    /// Whether the entered step `step` (0 = Blue Ban 1) was an *other* pick.
+    pub fn is_other(&self, step: usize) -> bool {
+        self.others.get(step).copied().unwrap_or(false)
     }
 
     /// Takes back the last entered action.
@@ -111,6 +171,8 @@ impl Follow {
             return false;
         }
         self.sets.pop();
+        self.others.pop();
+        self.picking_other = false;
         if self.off_tree_at().is_none() {
             self.keep_going = false;
         }
@@ -248,6 +310,48 @@ mod tests {
         assert!(f.back() && f.back());
         assert!(!f.back());
         assert_eq!(f.current(), [root]);
+    }
+
+    #[test]
+    fn other_picks_follow_every_branch_below() {
+        let (ahri, annie, ashe, zed, lux) =
+            (champ("Ahri"), champ("Annie"), champ("Ashe"), champ("Zed"), champ("Lux"));
+        let mut t = DraftTree::new();
+        let root = t.root();
+        let a = t.add_child(root, ahri).unwrap();
+        let b = t.add_child(root, annie).unwrap();
+        let a_zed = t.add_child(a, zed).unwrap();
+        let b_ashe = t.add_child(b, ashe).unwrap();
+
+        let mut f = Follow::start(&t);
+        // Prepared values, groups and empty values aren't *other* picks.
+        assert!(!f.can_enter_other(&t, ahri));
+        assert!(!f.can_enter_other(&t, NO_BAN));
+        assert!(!f.can_enter_other(&t, 3));
+        // Lux isn't prepared: every branch is followed on, and the next step offers all
+        // of their children.
+        assert!(f.can_enter_other(&t, lux));
+        assert!(f.enter_other(&t, lux));
+        assert_eq!(f.entered, [lux]);
+        assert!(f.is_other(0));
+        assert_eq!(f.current(), [a, b]);
+        assert_eq!(f.off_tree_at(), None);
+        assert_eq!(f.options(&t), [zed, ashe]);
+        // Back onto the prepared tree.
+        assert!(f.enter(&t, ashe));
+        assert_eq!(f.current(), [b_ashe]);
+        assert!(!f.is_other(1));
+        // Taking both back returns to the start.
+        assert!(f.back() && f.back());
+        assert_eq!(f.current(), [root]);
+        assert!(f.others.is_empty());
+        // At the end of a prepared line, or off the tree, there is nothing to follow.
+        assert!(f.enter(&t, ahri) && f.enter(&t, zed));
+        assert_eq!(f.current(), [a_zed]);
+        assert!(!f.offers_other(&t) && !f.can_enter_other(&t, lux));
+        assert!(f.back() && f.back());
+        assert!(!f.enter(&t, zed));
+        assert!(!f.offers_other(&t) && !f.can_enter_other(&t, lux));
     }
 
     #[test]

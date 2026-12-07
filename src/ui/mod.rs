@@ -172,6 +172,8 @@ pub struct Act {
     pub start_follow: Callback<()>,
     pub leave_follow: Callback<()>,
     pub follow_back: Callback<()>,
+    /// Follow mode's Other tile: pick a champion that isn't prepared (again to cancel).
+    pub follow_other: Callback<()>,
     pub toggle_select: Callback<NodeId>,
     pub delete_node: Callback<NodeId>,
     pub reset: Callback<()>,

@@ -70,6 +70,14 @@ pub fn ChampionPool() -> Element {
     // Sandbox mode shows its own note (below the search box) instead of the copy one.
     let sandbox_bar = line.slot.is_some() || sandbox_on;
     let editing = line.editing;
+    // Follow mode's Other tile was clicked: the step a champion is being picked for.
+    let picking_other = (ctx.follow)()
+        .filter(|f| f.picking_other)
+        .and_then(|f| f.step())
+        .map(|s| {
+            let s = &DRAFT_ORDER[s];
+            format!("{} {} {}", s.team.label(), s.action.label(), s.number)
+        });
     // A live versus room: grid clicks are this player's actions, nothing else (the
     // versus bar above says whose turn it is; the search box stays usable).
     let (versus_live, versus_wild) = {
@@ -243,7 +251,16 @@ pub fn ChampionPool() -> Element {
                     "Champion icons not found. Run the app from the project folder, or set RECVRVE_ICONS."
                 }
             }
-            if editing {
+            if let Some(at) = picking_other {
+                div { class: "set-banner",
+                    span {
+                        "Other for "
+                        b { "{at}" }
+                        ": click a champion that isn't prepared here. Following then goes on with every prepared branch. Esc cancels."
+                    }
+                    button { class: "btn small", onclick: move |_| act.follow_other.call(()), "Cancel" }
+                }
+            } else if editing {
                 div { class: "set-banner",
                     span {
                         "Setting the value of "

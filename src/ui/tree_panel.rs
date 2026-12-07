@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// The key of the Other tile among the prepared values (which are keyed by value).
+const OTHER_KEY: &str = "other";
+
 #[component]
 pub fn TreePanel() -> Element {
     let ctx = use_context::<Ctx>();
@@ -215,6 +218,8 @@ pub fn TreePanel() -> Element {
                         let next = DRAFT_ORDER.get(entered).map(|s| format!("{} {} {}", s.team.label(), s.action.label(), s.number));
                         let off = f.off_tree_at();
                         let fits = f.current().len();
+                        // The last action was an *other* pick: every branch below is followed.
+                        let after_other = entered > 0 && f.is_other(entered - 1) && off.is_none();
                         let off_text = off.map(|at| {
                             let t = tree.read();
                             (value_name(t.groups(), f.entered[at]), DRAFT_ORDER[at].code())
@@ -231,6 +236,10 @@ pub fn TreePanel() -> Element {
                                 span { class: "follow-fit",
                                     if off.is_some() {
                                         "Off the prepared tree"
+                                    } else if after_other && fits == 1 {
+                                        "Other pick: following the 1 prepared branch"
+                                    } else if after_other {
+                                        "Other pick: following all {fits} prepared branches"
                                     } else if fits > 1 {
                                         "{fits} prepared lines fit"
                                     }
@@ -402,6 +411,17 @@ pub fn TreePanel() -> Element {
                                 title: "{value_name(tree.read().groups(), v)}",
                                 onclick: move |_| act.follow_enter.call(v),
                                 ValueIcon { value: v }
+                            }
+                        }
+                        // A champion that isn't prepared here: picked from the grid, then
+                        // every prepared branch below is followed (see follow.rs).
+                        if let Some(f) = follow.read().as_ref().filter(|f| f.offers_other(&tree.read())) {
+                            button {
+                                key: "{OTHER_KEY}",
+                                class: if f.picking_other { "follow-option follow-other active" } else { "follow-option follow-other" },
+                                title: "Other: pick a champion that isn't prepared here from the grid. Following then goes on with every prepared branch, so the draft can get back onto them.",
+                                onclick: move |_| act.follow_other.call(()),
+                                "Other…"
                             }
                         }
                     }
