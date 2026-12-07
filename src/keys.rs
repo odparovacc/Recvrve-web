@@ -271,7 +271,7 @@ impl Action {
             MoveLater => "Move the selected node one place later among its siblings".into(),
             Mark => "Mark or unmark the line ending at the selected node".into(),
             Parent => "Go to the parent node".into(),
-            Down => "Go down (the only child, or the one you came from)".into(),
+            Down => "Go down (the child you came from, else the first one)".into(),
             NextBranch => "Next node at the same depth".into(),
             PrevBranch => "Previous node at the same depth".into(),
             DeleteNode => "Delete the selected node and its subtree".into(),
@@ -350,10 +350,12 @@ impl Action {
             MoveEarlier => vec!["Ctrl+ArrowLeft".into()],
             MoveLater => vec!["Ctrl+ArrowRight".into()],
             Mark => vec!["Alt+S".into()],
-            Parent => vec!["Shift+Z".into()],
-            Down => vec!["Shift+X".into()],
-            NextBranch => vec!["Alt+B".into()],
-            PrevBranch => vec!["Alt+Shift+B".into()],
+            // Shift + arrows move the selection too: up / down the branch, and to the
+            // previous / next node at the same depth.
+            Parent => vec!["Shift+Z".into(), "Shift+ArrowUp".into()],
+            Down => vec!["Shift+X".into(), "Shift+ArrowDown".into()],
+            NextBranch => vec!["Alt+B".into(), "Shift+ArrowRight".into()],
+            PrevBranch => vec!["Alt+Shift+B".into(), "Shift+ArrowLeft".into()],
             DeleteNode => vec!["Delete".into()],
             ToggleFilter(i) => vec![format!("Alt+{}", i + 1)],
             ClearFilters => vec!["Alt+0".into()],
@@ -777,10 +779,35 @@ fn retired_default(action: Action) -> Option<Vec<String>> {
     Some(old)
 }
 
-/// The new default for a saved binding that is exactly the old one (see
-/// [`retired_default`]); `None` to keep the saved binding.
-fn renewed_default(action: Action, saved: &serde_json::Value) -> Option<serde_json::Value> {
-    let old = retired_default(action)?;
+/// Every earlier default of an action whose shipped binding changed: the desktop app's
+/// (see [`retired_default`]) and, for a file saved before the Shift + arrow defaults
+/// (`shift_arrows` false), the browser version's own earlier ones.
+fn earlier_defaults(action: Action, shift_arrows: bool) -> Vec<Vec<String>> {
+    use Action::*;
+    let mut out: Vec<Vec<String>> = retired_default(action).into_iter().collect();
+    if shift_arrows {
+        return out;
+    }
+    // Before Shift + arrows (0.4.1).
+    let browser: Option<&str> = match action {
+        Parent => Some("Shift+Z"),
+        Down => Some("Shift+X"),
+        NextBranch => Some("Alt+B"),
+        PrevBranch => Some("Alt+Shift+B"),
+        _ => None,
+    };
+    out.extend(browser.map(|c| vec![c.to_string()]));
+    out
+}
+
+/// The new default for a saved binding that is exactly an earlier default (see
+/// [`earlier_defaults`]); `None` to keep the saved binding.
+fn renewed_default(
+    action: Action,
+    saved: &serde_json::Value,
+    shift_arrows: bool,
+) -> Option<serde_json::Value> {
+    let earlier = earlier_defaults(action, shift_arrows);
     let saved: Vec<&str> = match saved {
         serde_json::Value::Array(items) => {
             items.iter().map(|i| i.as_str()).collect::<Option<_>>()?
@@ -788,7 +815,7 @@ fn renewed_default(action: Action, saved: &serde_json::Value) -> Option<serde_js
         serde_json::Value::String(s) => vec![s.as_str()],
         _ => return None,
     };
-    if saved != old {
+    if !earlier.iter().any(|old| saved == *old) {
         return None;
     }
     Some(serde_json::Value::Array(
@@ -816,6 +843,10 @@ struct KeybindsFile {
         skip_serializing_if = "Option::is_none"
     )]
     copy_click: Option<String>,
+    /// Written by files that know the Shift + arrow defaults (0.4.2 on): their bindings
+    /// for the moves are choices, not the earlier defaults (see [`earlier_defaults`]).
+    #[serde(default, rename = "shift-arrows", skip_serializing_if = "std::ops::Not::not")]
+    shift_arrows: bool,
     #[serde(default)]
     bindings: serde_json::Map<String, serde_json::Value>,
 }
@@ -923,7 +954,7 @@ impl Keybinds {
         entries.sort_by_key(|(a, _)| order.iter().position(|o| o == a));
         for (action, value) in entries {
             // A binding still at a default that has since changed gets the new default.
-            let renewed = renewed_default(action, value);
+            let renewed = renewed_default(action, value, file.shift_arrows);
             let value = renewed.as_ref().unwrap_or(value);
             let mut list = Vec::new();
             let items: Vec<&serde_json::Value> = match value {
@@ -1021,6 +1052,7 @@ impl Keybinds {
         let file = KeybindsFile {
             branch_click: Some(self.branch_click.id()),
             copy_click: Some(self.copy_click.id()),
+            shift_arrows: true,
             bindings,
         };
         serde_json::to_string_pretty(&file).expect("keybinds serialize") + "\n"
@@ -1563,14 +1595,14 @@ mod tests {
             Ok(Some(Action::NextBranch))
         );
         assert_eq!(binds.get(Action::Save), [c("Alt+B")]);
-        assert!(binds.get(Action::NextBranch).is_empty());
+        assert_eq!(binds.get(Action::NextBranch), [c("Shift+ArrowRight")]);
         assert_eq!(binds.action_for(&c("Ctrl+S")), None);
         // Assigning a combo the action already has in another slot just drops the slot.
         binds.assign(Action::Redo, Some(1), c("Ctrl+Y")).unwrap();
         assert_eq!(binds.get(Action::Redo), [c("Ctrl+Y")]);
         // Reset gives the combos back, taking them from where they went.
         assert_eq!(binds.reset(Action::NextBranch), vec![Action::Save]);
-        assert_eq!(binds.get(Action::NextBranch), [c("Alt+B")]);
+        assert_eq!(binds.get(Action::NextBranch), [c("Alt+B"), c("Shift+ArrowRight")]);
         assert!(binds.get(Action::Save).is_empty());
         assert!(!binds.is_default(Action::Save));
         binds.reset(Action::Save);
@@ -1585,13 +1617,32 @@ mod tests {
             .assign(Action::Fearless, Some(0), c("Ctrl+Alt+F"))
             .unwrap();
         binds.remove(Action::Parent, 0);
+        binds.remove(Action::Parent, 0);
+        // Down keeps only Shift + X: a choice, as the file knows the arrow defaults.
+        binds.remove(Action::Down, 1);
         binds
             .assign(Action::ToggleRole(2), None, c("Ctrl+Shift+3"))
             .unwrap();
         let text = binds.to_json();
         assert!(text.contains("\"fearless\": [\n      \"Ctrl+Alt+F\"\n    ]"));
         assert!(text.contains("\"parent\": []"));
+        assert!(text.contains("\"down\": [\n      \"Shift+X\"\n    ]"));
         assert_eq!(Keybinds::parse(&text), Ok((binds, vec![])));
+    }
+
+    #[test]
+    fn files_from_before_the_arrow_defaults_get_them() {
+        // Saved by 0.4.1: the moves at their defaults then, and no "shift-arrows" mark.
+        let (binds, problems) = Keybinds::parse(
+            r#"{"bindings": {"parent": ["Shift+Z"], "down": ["Shift+X"], "next": ["Alt+B"], "prev": ["Alt+Shift+B"], "save": ["Ctrl+S"]}}"#,
+        )
+        .unwrap();
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(binds.get(Action::Parent), [c("Shift+Z"), c("Shift+ArrowUp")]);
+        assert_eq!(binds.get(Action::Down), [c("Shift+X"), c("Shift+ArrowDown")]);
+        assert_eq!(binds.get(Action::NextBranch), [c("Alt+B"), c("Shift+ArrowRight")]);
+        assert_eq!(binds.get(Action::PrevBranch), [c("Alt+Shift+B"), c("Shift+ArrowLeft")]);
+        assert_eq!(binds.action_for(&c("Shift+ArrowLeft")), Some(Action::PrevBranch));
     }
 
     #[test]

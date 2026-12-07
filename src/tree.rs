@@ -1676,6 +1676,33 @@ impl DraftTree {
     /// have no node there and are skipped. `None` for the root or when `id` is the only
     /// node at its depth.
     pub fn cycle_same_depth(&self, id: NodeId, forward: bool) -> Option<NodeId> {
+        let level = self.same_depth(id)?;
+        if level.len() < 2 {
+            return None;
+        }
+        let i = level.iter().position(|&n| n == id)?;
+        let next = if forward {
+            (i + 1) % level.len()
+        } else {
+            (i + level.len() - 1) % level.len()
+        };
+        Some(level[next])
+    }
+
+    /// The next (or previous) node at `id`'s depth in the graph's order, without wrapping
+    /// around: `None` at the last (or first) one, and for the root.
+    pub fn step_same_depth(&self, id: NodeId, forward: bool) -> Option<NodeId> {
+        let level = self.same_depth(id)?;
+        let i = level.iter().position(|&n| n == id)?;
+        if forward {
+            level.get(i + 1).copied()
+        } else {
+            i.checked_sub(1).map(|j| level[j])
+        }
+    }
+
+    /// The nodes at `id`'s depth in the graph's top-to-bottom order; `None` for the root.
+    fn same_depth(&self, id: NodeId) -> Option<Vec<NodeId>> {
         let target = self.nodes.get(id)?.pos;
         if target == DraftPos::ROOT {
             return None;
@@ -1692,16 +1719,7 @@ impl DraftTree {
                 stack.extend(node.children.iter().rev());
             }
         }
-        if level.len() < 2 {
-            return None;
-        }
-        let i = level.iter().position(|&n| n == id)?;
-        let next = if forward {
-            (i + 1) % level.len()
-        } else {
-            (i + level.len() - 1) % level.len()
-        };
-        Some(level[next])
+        Some(level)
     }
 
     /// Removes `id` and everything below it. Returns how many nodes were removed.
@@ -2411,6 +2429,12 @@ mod tests {
         tree.remove_subtree(a3b).unwrap();
         assert_eq!(tree.cycle_same_depth(a3, true), None);
         assert_eq!(tree.cycle_same_depth(root, true), None);
+        // Stepping stops at the ends instead.
+        assert_eq!(tree.step_same_depth(a, true), Some(b));
+        assert_eq!(tree.step_same_depth(c, true), None);
+        assert_eq!(tree.step_same_depth(a, false), None);
+        assert_eq!(tree.step_same_depth(c, false), Some(b));
+        assert_eq!(tree.step_same_depth(root, false), None);
     }
 
     /// Catalog with G1 = {Alistar, Annie} (190) and G2 = {Ashe, Fiddlesticks, Jax} (191).

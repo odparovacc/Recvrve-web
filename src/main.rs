@@ -3246,6 +3246,7 @@ fn App() -> Element {
                 }
             }
             Down => {
+                // The child last on the selected path, else the first one shown.
                 let target = {
                     let t = tree.read();
                     let children = t.get(cursor()).map(|n| n.children()).unwrap_or_default();
@@ -3255,7 +3256,8 @@ fn App() -> Element {
                             .read()
                             .get(cursor())
                             .copied()
-                            .filter(|c| children.contains(c)),
+                            .filter(|c| children.contains(c))
+                            .or_else(|| children.iter().copied().find(|&c| !t.concealed(c))),
                     }
                 };
                 if let Some(child) = target {
@@ -3263,12 +3265,12 @@ fn App() -> Element {
                 }
             }
             NextBranch | PrevBranch => {
-                // Skips hidden nodes; gives up after a full round.
+                // Skips hidden nodes, and stops at the first and last node: no wrapping
+                // around, so "previous" never jumps to the far end.
                 let t = tree.read();
                 let mut at = cursor();
                 for _ in 0..t.len() {
-                    match t.cycle_same_depth(at, action == NextBranch) {
-                        Some(node) if node == cursor() => break,
+                    match t.step_same_depth(at, action == NextBranch) {
                         Some(node) if t.concealed(node) => at = node,
                         Some(node) => {
                             drop(t);
