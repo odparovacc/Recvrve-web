@@ -3,7 +3,7 @@
 # Recvrve (browser version)
 Draft preparation tool with features that shouldve existed 5 years ago.
 
-Current version: **0.4.1 Beta**. Copyright (C) 2026 [odparovacc](https://github.com/odparovacc). Licensed under the GNU General Public License, version 3 or (at your option) any later version (see `LICENSE`). The desktop app is under version 2 or later; this browser version uses version 3 or later because it includes libraries under the Apache License 2.0 (`ab_glyph`, `owned_ttf_parser`, `ciborium`, `sync_wrapper`), which is compatible with GPLv3 but not GPLv2. The fonts and libraries it includes keep their own licenses, collected in `THIRD-PARTY-NOTICES.txt` (served with the site; regenerate it with `python3 tools/third_party_notices.py` after changing dependencies).
+Current version: **0.4.2 Beta**. Copyright (C) 2026 [odparovacc](https://github.com/odparovacc). Licensed under the GNU General Public License, version 3 or (at your option) any later version (see `LICENSE`). The desktop app is under version 2 or later; this browser version uses version 3 or later because it includes libraries under the Apache License 2.0 (`ab_glyph`, `owned_ttf_parser`, `ciborium`, `sync_wrapper`), which is compatible with GPLv3 but not GPLv2. The fonts and libraries it includes keep their own licenses, collected in `THIRD-PARTY-NOTICES.txt` (served with the site; regenerate it with `python3 tools/third_party_notices.py` after changing dependencies).
 
 This repository is the browser version of the desktop app
 [Recvrve](https://github.com/odparovacc/Recvrve-drafting-tool): the same Rust code,
@@ -551,8 +551,8 @@ loading a bad tree.
 | Keys | Action |
 |---|---|
 | Shift + Click | Add a champion or group as a new branch without moving; releasing Shift selects the last one clicked |
-| Shift + Z / Shift + X | Go to the parent / go down (the only child, or the last one visited) |
-| Alt + B / Alt + Shift + B | Next / previous node at the same depth, anywhere in the tree |
+| Shift + Z / Shift + X (or Shift + ↑ / Shift + ↓) | Go to the parent / go down (the last child visited, else the first one) |
+| Alt + B / Alt + Shift + B (or Shift + → / Shift + ←) | Next / previous node at the same depth, anywhere in the tree; stops at the last / first one |
 | Shift + Click Empty | Add another empty branch, even if one exists |
 | Ctrl + Click a champion or group | Copy the selected node and everything below it with that value in its place |
 | Click a pick or ban slot / drop a tile on it | Sandbox mode with that slot chosen: each value put there makes a new line (again: empty it and unchoose it) |
@@ -860,7 +860,7 @@ the editor, saved or not.
   Previews / Tooltips toggles and the button settings are
   saved in `config/settings.json`.
 
-The window title shows the version from `version` in `Cargo.toml` ("Recvrve 0.4.1 Beta"),
+The window title shows the version from `version` in `Cargo.toml` ("Recvrve 0.4.2 Beta"),
 and the window uses the app icon. The icon's source is `assets/icon/recvrve.svg`; the window
 icon `recvrve-256.png` and the Windows icon `recvrve.ico` (16–256 px, used for the executable,
 its shortcuts, saved files and the installer) are rendered from it.
