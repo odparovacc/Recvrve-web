@@ -2470,14 +2470,34 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
 .follow-option.follow-other { width: auto; padding: 0 10px; font-size: 12px; color: var(--muted); }
 .follow-option.follow-other.active { border-color: var(--gold); color: var(--gold); }
 
-/* Scrollbars take constant space in the champion grid, the groups grid and the graph: the
-   space is reserved even while nothing scrolls, so a scrollbar appearing (e.g. a hovered
-   tile growing past the bottom) never narrows the area and re-wraps the tiles, which could
-   make the scrollbar come and go in a loop. The graph also scrolls sideways; that
-   scrollbar is always there for the same reason. */
+/* A scrollbar appearing (e.g. a hovered tile growing past the bottom) must never narrow
+   the area and re-wrap the tiles, which could make the scrollbar come and go in a loop.
+   The graph keeps its scrollbar's space reserved even while nothing scrolls, and its
+   sideways scrollbar is always there for the same reason. */
+/* The champion and groups grids draw their scrollbar over the tiles instead (see
+   overlay_scroll.rs): no native scrollbar, so nothing takes room. */
 .grid,
 .groups-panel > .group-grid {
-    scrollbar-gutter: stable;
+    scrollbar-width: none;
+}
+.grid::-webkit-scrollbar,
+.groups-panel > .group-grid::-webkit-scrollbar {
+    display: none;
+}
+.overlay-thumb {
+    position: fixed;
+    z-index: 3;
+    display: none;
+    width: 6px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--thumb, #8a90a3) 55%, transparent);
+    cursor: pointer;
+    transition: width 0.1s, background 0.1s;
+}
+.overlay-thumb:hover,
+.overlay-thumb.dragging {
+    width: 8px;
+    background: var(--thumb, #8a90a3);
 }
 .tree-scroll,
 .tree-scroll.vertical {

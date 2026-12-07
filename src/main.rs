@@ -36,6 +36,7 @@ mod layout;
 mod links;
 mod merge;
 mod merge_panel;
+mod overlay_scroll;
 mod node_preview;
 mod role_icon;
 mod role_popup;
@@ -599,6 +600,8 @@ fn App() -> Element {
         document::eval("window.__recvrveZoomKey = performance.now();");
         save_settings();
     };
+    // Scrollbars over the champion and groups grids (see overlay_scroll.rs).
+    use_hook(overlay_scroll::install);
     // Panel sizes from the splitters.
     use_future(move || async move {
         let mut listener = layout::listen();
