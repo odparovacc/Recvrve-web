@@ -2469,3 +2469,18 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
 /* Follow mode's Other tile, at the end of the "Prepared for" strip. */
 .follow-option.follow-other { width: auto; padding: 0 10px; font-size: 12px; color: var(--muted); }
 .follow-option.follow-other.active { border-color: var(--gold); color: var(--gold); }
+
+/* Scrollbars take constant space in the champion grid, the groups grid and the graph: the
+   space is reserved even while nothing scrolls, so a scrollbar appearing (e.g. a hovered
+   tile growing past the bottom) never narrows the area and re-wraps the tiles, which could
+   make the scrollbar come and go in a loop. The graph also scrolls sideways; that
+   scrollbar is always there for the same reason. */
+.grid,
+.groups-panel > .group-grid {
+    scrollbar-gutter: stable;
+}
+.tree-scroll,
+.tree-scroll.vertical {
+    scrollbar-gutter: stable;
+    overflow-x: scroll;
+}
