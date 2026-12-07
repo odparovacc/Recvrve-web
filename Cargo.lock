@@ -1121,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "draftree"
-version = "0.3.1"
+version = "0.4.1"
 dependencies = [
  "ab_glyph",
  "base64 0.23.1",
