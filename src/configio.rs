@@ -166,7 +166,9 @@ pub struct UiSettings {
     pub graph_vertical: bool,
     /// Left to right became the browser version's default after settings had already been
     /// saved with top to bottom: set once that switch was made (see `load`), so a later
-    /// choice of top to bottom stays.
+    /// choice of top to bottom stays. Missing from a file means not yet (`false`), unlike
+    /// a fresh start, which starts with it done (see `Default`).
+    #[serde(default)]
     pub graph_left_to_right_default: bool,
     /// Graph zoom (Ctrl+wheel), 1 = 100%: top to bottom and left to right.
     pub graph_zoom_v: f64,
@@ -179,6 +181,11 @@ pub struct UiSettings {
     pub autosave_minutes: u32,
     /// Panel buttons shown or hidden differently from their defaults (Button settings).
     pub buttons: crate::buttons::Overrides,
+    /// The Share and Follow buttons were shown once for settings saved before they were
+    /// shown by default (see `load`), so hiding them later stays. Missing from a file means
+    /// not yet (`false`), unlike a fresh start (see `Default`).
+    #[serde(default)]
+    pub share_follow_shown: bool,
     /// Help has been opened once, so its button no longer glows.
     pub help_seen: bool,
 }
@@ -216,6 +223,7 @@ impl Default for UiSettings {
             node_tooltips: false,
             autosave_minutes: 2,
             buttons: Default::default(),
+            share_follow_shown: true,
             help_seen: false,
         }
     }
@@ -312,6 +320,12 @@ impl UiSettings {
                 .ok()
                 .and_then(|text| serde_json::from_str(&text).ok())
                 .unwrap_or_default();
+        if !settings.share_follow_shown {
+            for b in [crate::buttons::Button::Share, crate::buttons::Button::Follow] {
+                crate::buttons::set_shown(&mut settings.buttons, b, true);
+            }
+            settings.share_follow_shown = true;
+        }
         if !settings.graph_left_to_right_default {
             settings.graph_vertical = false;
             settings.graph_left_to_right_default = true;
@@ -409,6 +423,7 @@ mod tests {
             node_tooltips: true,
             autosave_minutes: 5,
             buttons: [("merge".to_string(), true), ("save".to_string(), false)].into(),
+            share_follow_shown: true,
             help_seen: true,
         };
         let text = serde_json::to_string(&s).unwrap();

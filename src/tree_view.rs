@@ -936,8 +936,11 @@ pub fn TreeView(
                         cy - node_size / 2.0
                     )
                 } else {
+                    // `translate: none` explicitly: a node already shown keeps style
+                    // properties a new style string leaves out, so after switching from
+                    // smooth its `translate` would still move it (twice as far).
                     format!(
-                        "left: {}px; top: {}px; width: {node_size}px; height: {node_size}px; --mark: {mark}; --node: {node_size}px;",
+                        "left: {}px; top: {}px; translate: none; width: {node_size}px; height: {node_size}px; --mark: {mark}; --node: {node_size}px;",
                         cx - node_size / 2.0,
                         cy - node_size / 2.0
                     )
@@ -1415,7 +1418,12 @@ fn GraphEdge(
         }
     };
     let length = smooth.then_some("1");
-    let step = smooth.then(|| format!("--depth: {depth};"));
+    // Always set: a line already shown keeps a `--depth` its new style leaves out.
+    let step = if smooth {
+        format!("--depth: {depth};")
+    } else {
+        "--depth: 0;".to_string()
+    };
     rsx! {
         g { class: moved,
             if let Some(tone) = glow {

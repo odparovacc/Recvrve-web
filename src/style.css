@@ -1640,7 +1640,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 .tile-slider { white-space: nowrap; }
 /* Exactly two rows of filters (26px buttons, 6px gap); the rest scroll. */
 .filter-head .filter-btn { height: 26px; box-sizing: border-box; }
-.filter-list { max-height: 58px; scrollbar-width: thin; }
+.filter-list { max-height: 58px; scrollbar-width: none; }
 
 /* Filter buttons look like every other small button (see .btn.small). */
 .filter-btn {
@@ -2125,7 +2125,7 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
 /* Team panels on short windows: the pick slots never spill over the role slots. The picks
    column can't shrink below its slots, the other parts don't shrink at all, the slots get
    a little smaller on short windows, and past that the panel scrolls. */
-.team { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.team { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 .team > .team-name, .team > .team-name-input, .team > .bans, .team > .role-slots { flex-shrink: 0; }
 .team > .picks { min-height: min-content; flex-shrink: 1; }
 @media (max-height: 760px) {
@@ -2150,7 +2150,7 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
         min-width: 0;
         overflow-x: auto;
         overflow-y: hidden;
-        scrollbar-width: thin;
+        scrollbar-width: none;
         /* Room for the scrollbar under the buttons, not over their labels. */
         padding-bottom: 8px;
         margin-bottom: -6px;
@@ -2470,37 +2470,25 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
 .follow-option.follow-other { width: auto; padding: 0 10px; font-size: 12px; color: var(--muted); }
 .follow-option.follow-other.active { border-color: var(--gold); color: var(--gold); }
 
-/* A scrollbar appearing (e.g. a hovered tile growing past the bottom) must never narrow
-   the area and re-wrap the tiles, which could make the scrollbar come and go in a loop.
-   The graph keeps its scrollbar's space reserved even while nothing scrolls, and its
-   sideways scrollbar is always there for the same reason. */
-/* The champion and groups grids draw their scrollbar over the tiles instead (see
-   overlay_scroll.rs): no native scrollbar, so nothing takes room. */
-.grid,
-.groups-panel > .group-grid {
+/* No native scrollbars anywhere: the app draws thin thumbs over the content instead (see
+   overlay_scroll.rs). A native scrollbar takes room, so one appearing (e.g. a hovered tile
+   growing past the bottom of the champion grid) narrowed its area and re-wrapped the
+   content, which could make it come and go in a loop. */
+* {
     scrollbar-width: none;
 }
-.grid::-webkit-scrollbar,
-.groups-panel > .group-grid::-webkit-scrollbar {
+*::-webkit-scrollbar {
     display: none;
 }
 .overlay-thumb {
     position: fixed;
-    z-index: 3;
     display: none;
-    width: 6px;
     border-radius: 3px;
     background: color-mix(in srgb, var(--thumb, #8a90a3) 55%, transparent);
     cursor: pointer;
-    transition: width 0.1s, background 0.1s;
+    transition: background 0.1s;
 }
 .overlay-thumb:hover,
 .overlay-thumb.dragging {
-    width: 8px;
     background: var(--thumb, #8a90a3);
-}
-.tree-scroll,
-.tree-scroll.vertical {
-    scrollbar-gutter: stable;
-    overflow-x: scroll;
 }
