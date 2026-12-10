@@ -13,7 +13,7 @@
   // "Open in the browser", and that origin may create rooms (CORS).
   "vars": {
     "PUBLIC_ORIGIN": "https://versus.recvrve.online",
-    "WEB_APP_URL": "https://browser.recvrve.online/"
+    "WEB_APP_URL": "https://browser.recvrve.online/ https://m.recvrve.online/"
   },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }]

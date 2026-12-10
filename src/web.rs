@@ -184,6 +184,20 @@ pub fn js_error(e: JsValue) -> String {
         .unwrap_or_else(|| "network error".into())
 }
 
+/// Whether the page shows the touch layout: opened at the mobile address (`m.` in front of
+/// the host), or with `?mobile=1` (for trying it on a computer).
+pub fn is_mobile() -> bool {
+    static MOBILE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *MOBILE.get_or_init(|| {
+        let Some(location) = web_sys::window().map(|w| w.location()) else {
+            return false;
+        };
+        let host = location.hostname().unwrap_or_default();
+        let search = location.search().unwrap_or_default();
+        host.starts_with("m.") || search.split(['?', '&']).any(|p| p == "mobile=1")
+    })
+}
+
 /// The page's address, e.g. `https://example.com/app/`.
 pub fn location_href() -> Option<String> {
     web_sys::window()?.location().href().ok()

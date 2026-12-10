@@ -44,12 +44,55 @@ async function opgg(request, env) {
   return new Response(upstream.body, { status: upstream.status, headers: out });
 }
 
+// Phones get the touch layout at the mobile address (m.<domain>; the app picks its layout
+// from the address). Opening the desktop address on a phone redirects there, unless the
+// person chose the desktop site ("Desktop site" in the app sends ?desktop=1, remembered in
+// a cookie for the whole domain); opening the mobile address forgets that choice.
+const PHONE = /Mobi|Android|iPhone|iPod/i;
+const CHOICE = "recvrve_site";
+
+function domainOf(host) {
+  return host.replace(/^(browser|m)\./, "");
+}
+
+function cookie(host, value, maxAge) {
+  return `${CHOICE}=${value}; Domain=${domainOf(host)}; Path=/; Max-Age=${maxAge}; Secure; SameSite=Lax`;
+}
+
+async function page(request, env, url) {
+  const host = url.hostname;
+  const isPage = request.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html");
+  if (!isPage) return env.ASSETS.fetch(request);
+  const chosen = (request.headers.get("Cookie") ?? "").split(/;\s*/).includes(`${CHOICE}=desktop`);
+  if (host.startsWith("browser.")) {
+    if (url.searchParams.get("desktop") === "1") {
+      const response = new Response((await env.ASSETS.fetch(request)).body, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" },
+      });
+      response.headers.append("Set-Cookie", cookie(host, "desktop", 60 * 60 * 24 * 365));
+      return response;
+    }
+    if (!chosen && PHONE.test(request.headers.get("User-Agent") ?? "")) {
+      const to = new URL(url);
+      to.hostname = "m." + domainOf(host);
+      return Response.redirect(to.toString(), 302);
+    }
+  } else if (host.startsWith("m.") && chosen) {
+    const response = new Response((await env.ASSETS.fetch(request)).body, {
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" },
+    });
+    response.headers.append("Set-Cookie", cookie(host, "", 0));
+    return response;
+  }
+  return env.ASSETS.fetch(request);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/opgg-mcp" || url.pathname.endsWith("/api/opgg-mcp")) {
       return opgg(request, env);
     }
-    return env.ASSETS.fetch(request);
+    return page(request, env, url);
   },
 };

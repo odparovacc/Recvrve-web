@@ -19,8 +19,9 @@ interface Env extends RoomEnv {
   CONNECT_LIMIT?: RateLimit;
   /** Where links point, e.g. https://odparova.cc (no trailing slash). */
   PUBLIC_ORIGIN?: string;
-  /** The browser version of the app, e.g. https://recvrve.example.com/ (optional): link
-   *  pages offer to open it, and its pages may create rooms from another origin. */
+  /** The browser version of the app, e.g. https://recvrve.example.com/ (optional; several
+   *  separated by spaces, e.g. a desktop and a mobile address): link pages offer to open
+   *  the first, and their pages may create rooms from another origin. */
   WEB_APP_URL?: string;
 }
 
@@ -139,12 +140,24 @@ async function connect(request: Request, env: Env, room: string): Promise<Respon
 /** The web app's origin, if `request` comes from its pages on another origin. */
 function webAppOrigin(request: Request, env: Env): string | null {
   const from = request.headers.get("Origin");
-  if (!from || !env.WEB_APP_URL) return null;
-  try {
-    return new URL(env.WEB_APP_URL).origin === from ? from : null;
-  } catch {
-    return null;
-  }
+  if (!from) return null;
+  return webAppUrls(env).some((u) => new URL(u).origin === from) ? from : null;
+}
+
+/** The web app's addresses (WEB_APP_URL may list several, separated by spaces or commas,
+ *  e.g. the desktop and the mobile one), those that are plain http(s) URLs. */
+function webAppUrls(env: Env): string[] {
+  return (env.WEB_APP_URL ?? "")
+    .split(/[\s,]+/)
+    .filter((s) => s.length > 0)
+    .flatMap((s) => {
+      try {
+        const u = new URL(s);
+        return u.protocol === "https:" || u.protocol === "http:" ? [u.href] : [];
+      } catch {
+        return [];
+      }
+    });
 }
 
 /** `response` with the headers that let the web app's pages read it. */
@@ -198,13 +211,10 @@ function escapeAttr(s: string): string {
 }
 
 /** The web app's address as configured, if it is a plain http(s) URL. */
+/** The web app's address link pages offer: the first listed (phones opening it are sent
+ *  to the mobile one by the web app's own Worker). */
 function webAppUrl(env: Env): string | undefined {
-  try {
-    const u = new URL(env.WEB_APP_URL ?? "");
-    return u.protocol === "https:" || u.protocol === "http:" ? u.href : undefined;
-  } catch {
-    return undefined;
-  }
+  return webAppUrls(env)[0];
 }
 
 export default {

@@ -23,6 +23,11 @@ it deliberately differs from the desktop app. When porting new desktop commits, 
 them three-way (the desktop history can be fetched as a remote) so the web-only changes
 stay, and leave out desktop-only parts (the auto-updater, the installer).
 
+Phones get a touch layout (`src/ui/mobile.rs`) at the mobile address `m.<domain>` (or
+`?mobile=1`); the Worker (`worker/index.js`) redirects phones there. Its buttons run the
+same actions as the shortcuts (`Act::key`); keep it working when changing panels the
+mobile screens reuse (the champion grid, the graph panel, popups).
+
 Browser stand-ins for the operating system (see the README's "How the port works"):
 `src/vfs.rs` (files in IndexedDB; writes to `/files/` are downloads), `src/dialog.rs`
 (file pickers), `src/web.rs` (timers, fetch, background work), the WebSocket in

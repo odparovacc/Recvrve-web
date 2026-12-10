@@ -8,11 +8,16 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // The API route runs the Worker; everything else is a file from ./dist.
-    "run_worker_first": ["/api/*"]
+    // The API route and the page itself run the Worker (the page for the phone redirect,
+    // see worker/index.js); everything else is a file from ./dist.
+    "run_worker_first": ["/api/*", "/", "/index.html"]
   },
   // To serve it on your own domain (whose DNS is on Cloudflare), uncomment and edit:
-  "routes": [{ "pattern": "browser.recvrve.online", "custom_domain": true }],
+  // The desktop and the mobile address (phones are sent to the second, see worker/index.js).
+  "routes": [
+    { "pattern": "browser.recvrve.online", "custom_domain": true },
+    { "pattern": "m.recvrve.online", "custom_domain": true }
+  ],
   // An earlier build put the versus server on this Worker, which left its Durable Object
   // class behind; v2 removes it. (Only needed for that Worker: a fresh deploy elsewhere can
   // drop these migrations.)

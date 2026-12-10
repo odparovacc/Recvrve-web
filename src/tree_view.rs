@@ -1474,7 +1474,10 @@ fn GraphNode(
             "data-depth": "{depth}",
             onclick: move |e: MouseEvent| {
                 let m = e.modifiers();
-                if m.contains(Modifiers::CONTROL) || m.contains(Modifiers::META) {
+                if m.contains(Modifiers::CONTROL)
+                    || m.contains(Modifiers::META)
+                    || crate::keys::tap_select()
+                {
                     on_toggle.call(id);
                 } else {
                     on_select.call(id);
