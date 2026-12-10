@@ -2541,6 +2541,9 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
 .mobile .m-slot.filled { border: 0; }
 .mobile .m-slot.next { border: 2px solid var(--gold); }
 .mobile .m-slot.held { outline: 2px solid var(--gold); outline-offset: 2px; }
+.mobile .m-slot.chosen { border: 2px solid var(--gold); background: color-mix(in srgb, var(--gold) 22%, transparent); }
+/* The Draft screen's hint says what a chosen slot does. */
+.mobile .m-pool .copy-banner.sandbox { display: none; }
 .mobile .m-slot img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .mobile .m-slot.ban.filled img { filter: grayscale(1); opacity: .6; }
 .mobile .m-note { margin: 6px 16px 0; font-size: 11px; color: var(--muted); flex: none; }

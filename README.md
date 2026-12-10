@@ -81,6 +81,9 @@ One screen at a time, chosen in the bottom bar:
   and the rest of the line stays) or *Delete* (it and everything after); **tap**
   it for *Copy branch* (the next champion tapped takes its place in a copy) or *Step into*
   (selects that node). Both open two half-width buttons at the bottom of the screen.
+  **Tap an empty slot** to fill it: the next champion tapped goes there, and the steps
+  before it that have nothing yet become empty nodes (No ban, Empty) on a new line, as
+  sandbox mode does on the desktop. Tap the slot again to cancel.
 - **Graph:** the graph, with buttons for the moves (◀ ▲ ▼ ▶), zoom and the node actions:
   Set, Empty, Mark, Hide, Roles, Select (taps on nodes then add them to the selection),
   Delete, Copy, Cut, Paste, Clone, Move ↑ / ↓ and Flip (the direction).

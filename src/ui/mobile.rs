@@ -4,7 +4,8 @@
 //!
 //! - Draft: tap modes (Choose, Branch, Copy, Set) in place of Shift / Ctrl + click and
 //!   Alt + W; holding a pick or ban slot offers Reselect / Delete, tapping it Copy
-//!   branch / Step into, as two half-width buttons at the bottom.
+//!   branch / Step into, as two half-width buttons at the bottom. Tapping an empty slot
+//!   chooses it for the next champion (sandbox mode, once).
 //! - Graph: moves (parent, child, previous / next at the same depth), zoom and the node
 //!   actions, run as their shortcuts would (`Act::key`).
 //! - Follow: the next step's prepared values as big buttons, Other, and a preview of the
@@ -102,6 +103,16 @@ pub fn MobileApp() -> Element {
             if ctx.tree.peek().contains(node) {
                 cursor.set(node);
             }
+        }
+    });
+    // An empty slot tapped on the Draft screen takes one champion: once the selection
+    // moves (the new line, or anything else), sandbox mode ends.
+    use_effect(move || {
+        let _ = ctx.cursor.read();
+        let (mut sandbox, mut chosen_slot) = (ctx.sandbox, ctx.chosen_slot);
+        if chosen_slot.peek().is_some() {
+            chosen_slot.set(None);
+            sandbox.set(false);
         }
     });
     // A copy started from a slot's sheet ends with its champion: the copy becomes the
@@ -306,7 +317,10 @@ fn DraftScreen() -> Element {
     let setting = set_mode();
     let following = ctx.follow.read().is_some();
     let target = ctx.line.read().set_target.clone();
-    let hint = if setting {
+    let chosen = if (ctx.sandbox)() { (ctx.chosen_slot)() } else { None };
+    let hint = if let Some(k) = chosen {
+        format!("Tap a champion for {}: the empty steps before it become empty nodes. Tap the slot again to cancel.", step_name(k))
+    } else if setting {
         format!("Tap a champion: it replaces the value of {target}, keeping its branches. Tap Choose to cancel.")
     } else if let Some((_, at)) = *m.copy_once.read() {
         format!("Copy the branch at {}: tap the champion to put in its place. Tap Choose to cancel.", step_name(at))
@@ -322,13 +336,13 @@ fn DraftScreen() -> Element {
             Header { find: false }
             PhaseStrip { step }
             Teams {}
-            p { class: "m-note", "Hold a slot: reselect / delete · Tap: copy / step in" }
+            p { class: "m-note", "Hold a slot: reselect / delete · Tap: copy / step in · Tap an empty slot to fill it" }
             if !following {
                 div { class: "m-modes", role: "group", "aria-label": "What a tap on a champion does",
                     for (label, mode) in modes {
                         {
                             let on = match mode {
-                                Some(t) => !setting && tap() == t,
+                                Some(t) => !setting && chosen.is_none() && tap() == t,
                                 None => setting,
                             };
                             rsx! {
@@ -339,6 +353,11 @@ fn DraftScreen() -> Element {
                                     onclick: move |_| {
                                         let mut copy_once = m.copy_once;
                                         copy_once.set(None);
+                                        let (mut sandbox, mut chosen_slot) = (ctx.sandbox, ctx.chosen_slot);
+                                        if chosen_slot.peek().is_some() {
+                                            chosen_slot.set(None);
+                                            sandbox.set(false);
+                                        }
                                         match mode {
                                             Some(t) => {
                                                 set_mode.set(false);
@@ -360,7 +379,7 @@ fn DraftScreen() -> Element {
                         }
                     }
                 }
-                p { class: if setting || m.copy_once.read().is_some() { "m-hint active" } else { "m-hint" }, "aria-live": "polite", "{hint}" }
+                p { class: if setting || chosen.is_some() || m.copy_once.read().is_some() { "m-hint active" } else { "m-hint" }, "aria-live": "polite", "{hint}" }
             }
             div { class: "m-pool", super::pool::ChampionPool {} }
         }
@@ -381,11 +400,17 @@ fn Teams() -> Element {
     let next = values.len();
     let following = ctx.follow.read().is_some();
     let mut sheet = use_signal(|| None::<Sheet>);
-    // The slot held down now (and which press), and the slot whose hold just opened the
-    // sheet (so the click that ends the hold doesn't count as a tap).
+    // The slot pressed now (and which press, for the hold timer), whether the press was
+    // handled when the finger lifted (so the click after it isn't a second tap), and
+    // whether the sheet was just opened by a press on a slot: the click that ends that
+    // press can land on the sheet's backdrop, which must not close it.
     let mut pressed = use_signal(|| None::<(usize, u64)>);
-    let mut held_open = use_signal(|| None::<usize>);
     let mut press_no = use_signal(|| 0u64);
+    let mut handled_up = use_signal(|| false);
+    let mut just_opened = use_signal(|| false);
+    let mut sandbox = ctx.sandbox;
+    let mut chosen_slot = ctx.chosen_slot;
+    let chosen = if sandbox() { chosen_slot() } else { None };
 
     let slot = move |step: usize| {
         let value = values.get(step).copied();
@@ -393,12 +418,33 @@ fn Teams() -> Element {
         let filled = value.is_some() && node.is_some();
         let ban = DRAFT_ORDER[step].action == crate::draft::Action::Ban;
         let class = format!(
-            "m-slot {} {}{}{}",
+            "m-slot {} {}{}{}{}",
             if ban { "ban" } else { "pick" },
             if filled { "filled" } else { "empty" },
             if step == next { " next" } else { "" },
             if sheet.read().is_some_and(|s| s.step == step) { " held" } else { "" },
+            if chosen == Some(step) { " chosen" } else { "" },
         );
+        // A tap: a filled slot opens its sheet; an empty one is chosen for the next
+        // champion (sandbox mode: the steps before it that have nothing become empty
+        // nodes), or unchosen when it already is.
+        let mut tap = move || {
+            if following {
+                return;
+            }
+            if filled {
+                just_opened.set(true);
+                sheet.set(Some(Sheet { tap: true, step, node: node.unwrap(), value: value.unwrap() }));
+            } else if *sandbox.peek() && *chosen_slot.peek() == Some(step) {
+                sandbox.set(false);
+                chosen_slot.set(None);
+            } else {
+                let mut set_mode = ctx.set_mode;
+                set_mode.set(false);
+                sandbox.set(true);
+                chosen_slot.set(Some(step));
+            }
+        };
         rsx! {
             button {
                 key: "{step}",
@@ -406,34 +452,41 @@ fn Teams() -> Element {
                 "aria-label": "{step_name(step)}",
                 oncontextmenu: move |e: MouseEvent| e.prevent_default(),
                 onpointerdown: move |_| {
-                    if !filled || following {
+                    handled_up.set(false);
+                    if following {
                         return;
                     }
-                    held_open.set(None);
                     let n = *press_no.peek() + 1;
                     press_no.set(n);
                     pressed.set(Some((step, n)));
+                    if !filled {
+                        return;
+                    }
                     spawn(async move {
                         crate::web::sleep(std::time::Duration::from_millis(450)).await;
                         if *pressed.peek() == Some((step, n)) {
                             pressed.set(None);
-                            held_open.set(Some(step));
+                            just_opened.set(true);
                             sheet.set(Some(Sheet { tap: false, step, node: node.unwrap(), value: value.unwrap() }));
                         }
                     });
                 },
-                onpointerup: move |_| pressed.set(None),
-                // A tap opens the sheet from the click, once the finger is up, so the sheet's
-                // backdrop doesn't take the same tap; after a hold the sheet is already open.
+                // The tap counts when the finger lifts: phones may hold back or drop the
+                // click that would follow.
+                onpointerup: move |_| {
+                    if pressed.peek().is_some_and(|(s, _)| s == step) {
+                        pressed.set(None);
+                        handled_up.set(true);
+                        tap();
+                    }
+                },
+                // Keyboard (or a click without pointer events).
                 onclick: move |_| {
-                    if held_open.peek().is_some() {
-                        held_open.set(None);
-                        return;
+                    if *handled_up.peek() {
+                        handled_up.set(false);
+                    } else if pressed.peek().is_none() && sheet.peek().is_none() {
+                        tap();
                     }
-                    if !filled || following {
-                        return;
-                    }
-                    sheet.set(Some(Sheet { tap: true, step, node: node.unwrap(), value: value.unwrap() }));
                 },
                 onpointerleave: move |_| pressed.set(None),
                 onpointercancel: move |_| pressed.set(None),
@@ -485,12 +538,12 @@ fn Teams() -> Element {
         if let Some(s) = current {
             div {
                 class: "m-backdrop",
-                // A press that starts here is a real tap, whatever came before.
-                onpointerdown: move |_| held_open.set(None),
+                // A press that starts here is a real tap; the click that ends the press
+                // that opened the sheet can land here too, and doesn't close it.
+                onpointerdown: move |_| just_opened.set(false),
                 onclick: move |_| {
-                    // The click that ends a hold can land here, now that the sheet is open.
-                    if held_open.peek().is_some() {
-                        held_open.set(None);
+                    if *just_opened.peek() {
+                        just_opened.set(false);
                     } else {
                         sheet.set(None);
                     }
