@@ -4,6 +4,7 @@
 
 pub mod groups_panel;
 pub mod help;
+pub mod mobile;
 pub mod overlays;
 pub mod pool;
 pub mod share_bar;
@@ -174,6 +175,11 @@ pub struct Act {
     pub follow_back: Callback<()>,
     /// Follow mode's Other tile: pick a champion that isn't prepared (again to cancel).
     pub follow_other: Callback<()>,
+    /// Runs a shortcut's action, as its keys would (the touch layout's buttons).
+    pub key: Callback<keys::Action>,
+    /// Ends a batch of branch clicks: the last clicked child becomes the selected node (as
+    /// releasing Shift does; the touch layout's Branch mode ending).
+    pub branch_release: Callback<()>,
     pub toggle_select: Callback<NodeId>,
     pub delete_node: Callback<NodeId>,
     pub reset: Callback<()>,

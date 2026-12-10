@@ -3567,6 +3567,36 @@ fn App() -> Element {
             }
         }
     });
+    // Shift released after branch clicks (or the touch layout's Branch mode ending): the
+    // last clicked child becomes the selected node.
+    let mut branch_release = move || {
+        // Only a node that still exists: the tree can't change while Shift is
+        // held, since every other shortcut is off then, but stay safe.
+        if let Some(target) = branch_target.take()
+            && tree.peek().get(target).is_some()
+        {
+            // The other selected nodes move to their child with the same value
+            // (the newest one, for empty values).
+            let moved: Vec<NodeId> = {
+                let t = tree.peek();
+                let value = t.get(target).unwrap().value();
+                extra
+                    .peek()
+                    .iter()
+                    .filter_map(|&e| {
+                        t.get(e)?
+                            .children()
+                            .iter()
+                            .rev()
+                            .copied()
+                            .find(|&c| t.get(c).is_some_and(|n| n.value() == value))
+                    })
+                    .collect()
+            };
+            extra.set(moved);
+            cursor.set(target);
+        }
+    };
     use_future(move || async move {
         let mut listener = keys::listen();
         while let Some(event) = keys::next(&mut listener).await {
@@ -3577,34 +3607,7 @@ fn App() -> Element {
                         copy_held.set(on);
                     }
                 }
-                keys::Event::BranchRelease => {
-                    // Only a node that still exists: the tree can't change while Shift is
-                    // held, since every other shortcut is off then, but stay safe.
-                    if let Some(target) = branch_target.take()
-                        && tree.peek().get(target).is_some()
-                    {
-                        // The other selected nodes move to their child with the same value
-                        // (the newest one, for empty values).
-                        let moved: Vec<NodeId> = {
-                            let t = tree.peek();
-                            let value = t.get(target).unwrap().value();
-                            extra
-                                .peek()
-                                .iter()
-                                .filter_map(|&e| {
-                                    t.get(e)?
-                                        .children()
-                                        .iter()
-                                        .rev()
-                                        .copied()
-                                        .find(|&c| t.get(c).is_some_and(|n| n.value() == value))
-                                })
-                                .collect()
-                        };
-                        extra.set(moved);
-                        cursor.set(target);
-                    }
-                }
+                keys::Event::BranchRelease => branch_release(),
                 keys::Event::RecordCancelled => recording.set(None),
                 keys::Event::FindStep(forward) => find_step(forward),
                 keys::Event::RecordFailed(m) => kb_message.set(Some(m)),
@@ -3836,6 +3839,8 @@ fn App() -> Element {
         leave_follow: use_callback(move |()| leave_follow()),
         follow_back: use_callback(move |()| follow_back()),
         follow_other: use_callback(move |()| follow_toggle_other()),
+        key: use_callback(move |a: keys::Action| on_key(a)),
+        branch_release: use_callback(move |()| branch_release()),
         toggle_select: use_callback(move |id: NodeId| toggle_select(id)),
         delete_node: use_callback(move |id: NodeId| delete_node(id)),
         reset: use_callback(move |()| reset()),
@@ -3967,10 +3972,15 @@ fn App() -> Element {
             class: {
                 let eggs = if easter_eggs() { " eggs-on" } else { "" };
                 let sandbox_class = if sandbox() { " sandbox" } else { "" };
-                format!("app {theme} {bg_class} {view_class} {anim_class}{eggs}{sandbox_class}")
+                let mobile_class = if web::is_mobile() { " mobile" } else { "" };
+                format!("app {theme} {bg_class} {view_class} {anim_class}{eggs}{sandbox_class}{mobile_class}")
             },
             id: "app-root",
             style: "{theme_css} {settings.layout.css(settings.graph_vertical)} --tile: {settings.tile_size}px;",
+            // Phones (the mobile address): one screen at a time, see ui/mobile.rs.
+            if web::is_mobile() {
+                ui::mobile::MobileApp {}
+            } else {
             ui::top_bar::TopBar {}
             ui::share_bar::ShareBar {}
             ui::versus::VersusBar {}
@@ -4007,6 +4017,7 @@ fn App() -> Element {
                     },
                     smooth: settings.smooth_animations,
                 }
+            }
             }
             ui::overlays::Overlays {}
             ui::versus::VersusOverlays {}

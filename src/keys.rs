@@ -1160,8 +1160,43 @@ pub fn hint(action: Action) -> Option<String> {
     CURRENT.read().ok()?.get(action).first().map(Combo::display)
 }
 
-/// What a tile click with `mods` held does (see [`Keybinds::click_kind`]).
+/// The touch layout's tap mode (see `ui/mobile.rs`): what a tap on a tile does in place of
+/// the held keys. 0: none (the keys decide), 1: choose, 2: branch, 3: copy.
+static TAP_MODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+/// The touch layout's "Select several": taps on graph nodes add them to the selection, as
+/// Ctrl + click does.
+static TAP_SELECT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Sets the touch layout's tap mode; `None` lets the held keys decide again.
+pub fn set_tap_mode(kind: Option<ClickKind>) {
+    let n = match kind {
+        None => 0,
+        Some(ClickKind::Choose) => 1,
+        Some(ClickKind::Branch) => 2,
+        Some(ClickKind::Copy) => 3,
+    };
+    TAP_MODE.store(n, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Turns the touch layout's "Select several" on or off.
+pub fn set_tap_select(on: bool) {
+    TAP_SELECT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether taps on graph nodes add them to the selection (see [`set_tap_select`]).
+pub fn tap_select() -> bool {
+    TAP_SELECT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// What a tile click with `mods` held does (see [`Keybinds::click_kind`]); in the touch
+/// layout, its tap mode.
 pub fn click_kind(mods: dioxus::prelude::Modifiers) -> ClickKind {
+    match TAP_MODE.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => return ClickKind::Choose,
+        2 => return ClickKind::Branch,
+        3 => return ClickKind::Copy,
+        _ => {}
+    }
     use dioxus::prelude::Modifiers;
     let (ctrl, alt, shift) = (
         mods.intersects(Modifiers::CONTROL | Modifiers::META),

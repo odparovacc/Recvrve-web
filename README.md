@@ -61,6 +61,45 @@ web app; by hand: `cd server && npm install && npx wrangler deploy --env=""`.
 rooms, and join/watch link pages offer "Open in the browser" (which opens
 `<web app>?link=recvrve://join/...`).
 
+## Mobile version
+
+Phones get a touch layout at `m.recvrve.online`: the same app (one build, one deploy),
+which picks the layout from the address (`src/ui/mobile.rs`; `?mobile=1` shows it on any
+address, for trying it on a computer). The Worker sends phones that open
+`browser.recvrve.online` there, keeping the rest of the address (so join links work);
+**More → Desktop site** goes back to the desktop layout and is remembered (a cookie for
+the domain) until the mobile address is opened again. Both addresses are in
+`wrangler.jsonc`; Cloudflare makes their DNS records on deploy. The versus server's
+`WEB_APP_URL` lists both, so either may create rooms.
+
+One screen at a time, chosen in the bottom bar:
+
+- **Draft:** the teams, the champion grid and **tap modes** in place of held keys:
+  *Choose*, *Branch* (instead of Shift + click; tapping Choose afterwards selects the last
+  branch, like releasing Shift), *Copy* (instead of Ctrl + click) and *Set* (Alt + W).
+  **Hold** a filled pick or ban slot for *Reselect* (the next champion tapped replaces it,
+  and the rest of the line stays) or *Delete* (it and everything after); **tap**
+  it for *Copy branch* (the next champion tapped takes its place in a copy) or *Step into*
+  (selects that node). Both open two half-width buttons at the bottom of the screen.
+  **Tap an empty slot** to fill it: the next champion tapped goes there, and the steps
+  before it that have nothing yet become empty nodes (No ban, Empty) on a new line, as
+  sandbox mode does on the desktop. Tap the slot again to cancel.
+- **Graph:** the graph, with buttons for the moves (◀ ▲ ▼ ▶), zoom and the node actions:
+  Set, Empty, Mark, Hide, Roles, Select (taps on nodes then add them to the selection),
+  Delete, Copy, Cut, Paste, Clone, Move ↑ / ↓ and Flip (the direction).
+- **Follow:** follow mode with the next step's prepared values as big buttons, *Other…*,
+  the draft so far and a preview of the graph.
+- **More:** files, export, versus, share, fearless, counters, the graph's bulk actions,
+  groups, settings, help, the desktop site and full screen. **Share** copies the tree's
+  string to the clipboard ("Copied."). **Fearless** shows the earlier games above the
+  champions: the selected slot (the first empty one to start with) takes the next
+  champion tapped and moves on to the next empty slot; tapping an empty slot selects it,
+  tapping a filled one empties and selects it.
+
+Other popups and editors (versus, export, settings…) are the desktop's, sized to the
+screen; touch layouts for them come next. Settings and files kept in the browser are per
+address, so the mobile site starts with its own.
+
 ## Differences from the desktop app
 
 - **Files.** Settings, keybinds, group configs, themes, counter data and autosaves are
