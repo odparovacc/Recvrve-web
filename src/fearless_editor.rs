@@ -34,6 +34,17 @@ pub fn FearlessEditor(
     let mut selected = use_signal(|| next_empty(&initial, (1, 0)));
     let mut search = use_signal(String::new);
 
+    // On a phone the rows and the champions share the height: keep the slot filled next
+    // in view.
+    use_effect(move || {
+        let _ = selected();
+        if crate::web::is_mobile() {
+            document::eval(
+                "requestAnimationFrame(() => document.querySelector('.fl-slot.selected')?.scrollIntoView({ block: 'nearest' }))",
+            );
+        }
+    });
+
     let f = draft();
     let earlier = usize::from(f.game) - 1;
     let dirty = f != initial;

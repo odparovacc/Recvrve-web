@@ -87,9 +87,13 @@ One screen at a time, chosen in the bottom bar:
 - **Follow:** follow mode with the next step's prepared values as big buttons, *Other…*,
   the draft so far and a preview of the graph.
 - **More:** files, export, versus, share, fearless, counters, the graph's bulk actions,
-  groups, settings, help, the desktop site and full screen.
+  groups, settings, help, the desktop site and full screen. **Share** copies the tree's
+  string to the clipboard ("Copied."). **Fearless** shows the earlier games above the
+  champions: the selected slot (the first empty one to start with) takes the next
+  champion tapped and moves on to the next empty slot; tapping an empty slot selects it,
+  tapping a filled one empties and selects it.
 
-Popups and editors (fearless, versus, export, settings…) are the desktop's, sized to the
+Other popups and editors (versus, export, settings…) are the desktop's, sized to the
 screen; touch layouts for them come next. Settings and files kept in the browser are per
 address, so the mobile site starts with its own.
 

@@ -9,7 +9,8 @@
 //!   actions, run as their shortcuts would (`Act::key`).
 //! - Follow: the next step's prepared values as big buttons, Other, and a preview of the
 //!   graph with the lines that still fit.
-//! - More: everything else (files, export, versus, share, fearless, settings).
+//! - More: everything else (files, export, versus, fearless, settings); Share copies the
+//!   tree's string to the clipboard.
 //!
 //! The champion grid, the graph, popups and editors are the desktop's own components.
 
@@ -120,7 +121,6 @@ pub fn MobileApp() -> Element {
     rsx! {
         div { class: "m-root",
             super::versus::VersusBar {}
-            super::share_bar::ShareBar {}
             match screen() {
                 Screen::Draft => rsx! { DraftScreen {} },
                 Screen::Graph => rsx! { GraphScreen {} },
@@ -814,7 +814,7 @@ fn MoreScreen() -> Element {
     let act = ctx.act;
     let Ctx {
         mut versus_open,
-        mut share_open,
+        save_selection,
         mut fearless_open,
         mut export_kind,
         mut rgroup_editor_open,
@@ -848,7 +848,15 @@ fn MoreScreen() -> Element {
                 h2 { class: "m-group-title", "Draft" }
                 div { class: "m-tiles",
                     button { class: "m-tile accent", onclick: move |_| versus_open.set(true), "Versus" }
-                    button { class: "m-tile", onclick: move |_| share_open.toggle(), "Share" }
+                    button {
+                        class: "m-tile",
+                        onclick: move |_| {
+                            let selected = save_selection().then(|| *ctx.cursor.peek());
+                            crate::web::copy_text(&crate::save::to_text(&ctx.tree.peek(), selected));
+                            act.show_notice.call("Copied.".into());
+                        },
+                        "Share"
+                    }
                     button { class: "m-tile", onclick: move |_| fearless_open.set(true), "Fearless" }
                     button { class: "m-tile", onclick: move |_| act.update_counters.call(()), "Update counters" }
                 }

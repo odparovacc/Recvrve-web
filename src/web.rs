@@ -202,3 +202,16 @@ pub fn is_mobile() -> bool {
 pub fn location_href() -> Option<String> {
     web_sys::window()?.location().href().ok()
 }
+
+/// Copies text to the clipboard (falling back to a hidden text box where the Clipboard API
+/// is missing).
+pub fn copy_text(text: &str) {
+    let text = serde_json::to_string(text).unwrap_or_default();
+    dioxus::prelude::document::eval(&format!(
+        "const t = {text};
+         const old = () => {{ const a = document.createElement('textarea'); a.value = t;
+           a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+           document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }};
+         if (navigator.clipboard) navigator.clipboard.writeText(t).catch(old); else old();"
+    ));
+}

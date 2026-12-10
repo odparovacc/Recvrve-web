@@ -2685,3 +2685,23 @@ body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
 
 /* Popups and editors fit the phone's width until they get touch layouts of their own. */
 .mobile .modal { width: calc(100vw - 16px); max-width: none; max-height: calc(100dvh - 16px); box-sizing: border-box; }
+
+/* Fearless editor on a phone: the games above, the champions below, both scrolling. */
+.mobile .modal.editor.fearless-editor { height: calc(100dvh - 16px); padding: 16px 12px 12px; gap: 10px; }
+.mobile .fearless-editor .help-title { margin: 0; font-size: 18px; }
+.mobile .fearless-editor .fl-options { gap: 6px 8px; }
+.mobile .fearless-editor .fl-options .seg-btn { min-width: 36px; }
+.mobile .fearless-editor .export-hint { margin: 0; font-size: 12px; }
+.mobile .fl-body { display: flex; flex-direction: column; gap: 10px; }
+.mobile .fl-rows { flex: 0 1 auto; max-height: 42%; padding-right: 0; gap: 8px; }
+.mobile .fl-row { padding: 6px 8px; }
+.mobile .fl-halves { gap: 10px; }
+.mobile .fl-half { flex: 1; min-width: 0; }
+.mobile .fl-slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.mobile .fl-slot { width: auto; height: auto; aspect-ratio: 1; }
+.mobile .fearless-editor .picker { min-height: 0; }
+.mobile .fl-picker-grid { grid-template-columns: repeat(auto-fill, 46px); justify-content: space-between; gap: 6px; }
+.mobile .fl-pick { width: 46px; height: 46px; }
+.mobile .fearless-editor .editor-footer { flex-wrap: wrap; }
+.mobile .fearless-editor .editor-problems { flex: 1 0 100%; white-space: normal; font-size: 12px; }
+.mobile .fearless-editor .editor-footer .btn { flex: 1; min-height: 40px; }
