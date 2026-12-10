@@ -3,7 +3,7 @@
 //! held keys and shortcuts is buttons here:
 //!
 //! - Draft: tap modes (Choose, Branch, Copy, Set) in place of Shift / Ctrl + click and
-//!   Alt + W; holding a pick or ban slot offers Reselect / Delete, double-tapping it Copy
+//!   Alt + W; holding a pick or ban slot offers Reselect / Delete, tapping it Copy
 //!   branch / Step into, as two half-width buttons at the bottom.
 //! - Graph: moves (parent, child, previous / next at the same depth), zoom and the node
 //!   actions, run as their shortcuts would (`Act::key`).
@@ -33,10 +33,10 @@ enum Tap {
     Copy,
 }
 
-/// The bottom sheet a held or double-tapped slot opens: its draft step and node.
+/// The bottom sheet a held or tapped slot opens: its draft step and node.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Sheet {
-    double: bool,
+    tap: bool,
     step: usize,
     node: NodeId,
     value: u8,
@@ -322,7 +322,7 @@ fn DraftScreen() -> Element {
             Header { find: false }
             PhaseStrip { step }
             Teams {}
-            p { class: "m-note", "Hold a slot: reselect / delete · Double-tap: copy / step in" }
+            p { class: "m-note", "Hold a slot: reselect / delete · Tap: copy / step in" }
             if !following {
                 div { class: "m-modes", role: "group", "aria-label": "What a tap on a champion does",
                     for (label, mode) in modes {
@@ -368,7 +368,7 @@ fn DraftScreen() -> Element {
 }
 
 /// The two teams' bans and picks on the selected line (or the draft followed), with the
-/// hold and double-tap gestures.
+/// hold and tap gestures.
 #[component]
 fn Teams() -> Element {
     let ctx = use_context::<Ctx>();
@@ -381,9 +381,10 @@ fn Teams() -> Element {
     let next = values.len();
     let following = ctx.follow.read().is_some();
     let mut sheet = use_signal(|| None::<Sheet>);
-    // The slot held down now (and since when), and the last tap, for the gestures.
+    // The slot held down now (and which press), and the slot whose hold just opened the
+    // sheet (so the click that ends the hold doesn't count as a tap).
     let mut pressed = use_signal(|| None::<(usize, u64)>);
-    let mut last_tap = use_signal(|| None::<(usize, web_time::Instant)>);
+    let mut held_open = use_signal(|| None::<usize>);
     let mut press_no = use_signal(|| 0u64);
 
     let slot = move |step: usize| {
@@ -408,6 +409,7 @@ fn Teams() -> Element {
                     if !filled || following {
                         return;
                     }
+                    held_open.set(None);
                     let n = *press_no.peek() + 1;
                     press_no.set(n);
                     pressed.set(Some((step, n)));
@@ -415,24 +417,23 @@ fn Teams() -> Element {
                         crate::web::sleep(std::time::Duration::from_millis(450)).await;
                         if *pressed.peek() == Some((step, n)) {
                             pressed.set(None);
-                            last_tap.set(None);
-                            sheet.set(Some(Sheet { double: false, step, node: node.unwrap(), value: value.unwrap() }));
+                            held_open.set(Some(step));
+                            sheet.set(Some(Sheet { tap: false, step, node: node.unwrap(), value: value.unwrap() }));
                         }
                     });
                 },
-                onpointerup: move |_| {
-                    if pressed.peek().is_none_or(|(s, _)| s != step) {
+                onpointerup: move |_| pressed.set(None),
+                // A tap opens the sheet from the click, once the finger is up, so the sheet's
+                // backdrop doesn't take the same tap; after a hold the sheet is already open.
+                onclick: move |_| {
+                    if held_open.peek().is_some() {
+                        held_open.set(None);
                         return;
                     }
-                    pressed.set(None);
-                    let now = web_time::Instant::now();
-                    let double = last_tap.peek().is_some_and(|(s, t)| s == step && now.duration_since(t).as_millis() < 320);
-                    if double {
-                        last_tap.set(None);
-                        sheet.set(Some(Sheet { double: true, step, node: node.unwrap(), value: value.unwrap() }));
-                    } else {
-                        last_tap.set(Some((step, now)));
+                    if !filled || following {
+                        return;
                     }
+                    sheet.set(Some(Sheet { tap: true, step, node: node.unwrap(), value: value.unwrap() }));
                 },
                 onpointerleave: move |_| pressed.set(None),
                 onpointercancel: move |_| pressed.set(None),
@@ -482,18 +483,30 @@ fn Teams() -> Element {
             }
         }
         if let Some(s) = current {
-            div { class: "m-backdrop", onclick: move |_| sheet.set(None) }
+            div {
+                class: "m-backdrop",
+                // A press that starts here is a real tap, whatever came before.
+                onpointerdown: move |_| held_open.set(None),
+                onclick: move |_| {
+                    // The click that ends a hold can land here, now that the sheet is open.
+                    if held_open.peek().is_some() {
+                        held_open.set(None);
+                    } else {
+                        sheet.set(None);
+                    }
+                },
+            }
             div { class: "m-sheet", role: "dialog", "aria-label": "{step_name(s.step)}",
                 span { class: "m-sheet-handle" }
                 div { class: "m-sheet-head",
                     div { class: "m-sheet-icon", ValueIcon { value: s.value } }
                     div { class: "m-sheet-text",
                         span { class: "m-sheet-title", "{value_name(&groups, s.value)}" }
-                        span { class: "m-sheet-sub", {format!("{} · {}", step_name(s.step), if s.double { "double-tapped" } else { "held" })} }
+                        span { class: "m-sheet-sub", {format!("{} · {}", step_name(s.step), if s.tap { "tapped" } else { "held" })} }
                     }
                 }
                 div { class: "m-sheet-buttons",
-                    if s.double {
+                    if s.tap {
                         button {
                             class: "m-big",
                             onclick: move |_| {

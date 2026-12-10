@@ -78,7 +78,7 @@ One screen at a time, chosen in the bottom bar:
   *Choose*, *Branch* (instead of Shift + click; tapping Choose afterwards selects the last
   branch, like releasing Shift), *Copy* (instead of Ctrl + click) and *Set* (Alt + W).
   **Hold** a filled pick or ban slot for *Reselect* (the next champion tapped replaces it,
-  and the rest of the line stays) or *Delete* (it and everything after); **double-tap**
+  and the rest of the line stays) or *Delete* (it and everything after); **tap**
   it for *Copy branch* (the next champion tapped takes its place in a copy) or *Step into*
   (selects that node). Both open two half-width buttons at the bottom of the screen.
 - **Graph:** the graph, with buttons for the moves (◀ ▲ ▼ ▶), zoom and the node actions:
